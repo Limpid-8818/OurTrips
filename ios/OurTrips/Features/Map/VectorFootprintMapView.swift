@@ -61,7 +61,8 @@ struct VectorFootprintMapView: View {
 
     private var visiblePlaces: [PlaceDTO] {
         guard let focusedTripId,
-              let trip = trips.first(where: { $0.id == focusedTripId }) else {
+            let trip = trips.first(where: { $0.id == focusedTripId })
+        else {
             return places
         }
         let allowedIds = Set(trip.placeIds)
@@ -86,7 +87,10 @@ struct VectorFootprintMapView: View {
     }
 
     private var baseBounds: (west: Double, east: Double, south: Double, north: Double) {
-        var west = 73.5, east = 135.0, south = 18.0, north = 53.5
+        var west = 73.5
+        var east = 135.0
+        var south = 18.0
+        var north = 53.5
         if !places.isEmpty {
             let lngs = places.map(\.longitude)
             let lats = places.map(\.latitude)
@@ -312,7 +316,8 @@ struct VectorFootprintMapView: View {
                             )
                             Button {
                                 if isPickingCoordinate {
-                                    onPickCoordinate(CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
+                                    onPickCoordinate(
+                                        CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
                                 } else {
                                     onSelectPlace(place.id)
                                 }
@@ -404,9 +409,10 @@ struct VectorFootprintMapView: View {
         }
         let basePts = coords.map { baseProject(lng: $0.longitude, lat: $0.latitude, in: size) }
         guard let minX = basePts.map(\.x).min(),
-              let maxX = basePts.map(\.x).max(),
-              let minY = basePts.map(\.y).min(),
-              let maxY = basePts.map(\.y).max() else {
+            let maxX = basePts.map(\.x).max(),
+            let minY = basePts.map(\.y).min(),
+            let maxY = basePts.map(\.y).max()
+        else {
             return
         }
 
@@ -456,14 +462,16 @@ struct VectorFootprintMapView: View {
         context.stroke(path, with: .color(OTTheme.border.opacity(0.45)), lineWidth: 0.6)
     }
 
-    private func drawCities(in context: inout GraphicsContext, size: CGSize, weights: [String: Int], maxWeight: Double) {
+    private func drawCities(in context: inout GraphicsContext, size: CGSize, weights: [String: Int], maxWeight: Double)
+    {
         let outlineColor = OTTheme.border
         let unlitFill = OTTheme.inlineFill.opacity(0.65)
 
         for city in cityStore.cities {
             let topLeft = project(lng: city.west, lat: city.north, in: size)
             let bottomRight = project(lng: city.east, lat: city.south, in: size)
-            if bottomRight.x < -20 || topLeft.x > size.width + 20 || bottomRight.y < -20 || topLeft.y > size.height + 20 {
+            if bottomRight.x < -20 || topLeft.x > size.width + 20 || bottomRight.y < -20 || topLeft.y > size.height + 20
+            {
                 continue
             }
 
@@ -546,7 +554,8 @@ struct VectorFootprintMapView: View {
         // 1. Full planned route (subtle dashed preview)
         if playback.plannedRoute.count >= 2 {
             var plannedPath = Path()
-            let first = project(lng: playback.plannedRoute[0].longitude, lat: playback.plannedRoute[0].latitude, in: size)
+            let first = project(
+                lng: playback.plannedRoute[0].longitude, lat: playback.plannedRoute[0].latitude, in: size)
             plannedPath.move(to: first)
             for pt in playback.plannedRoute.dropFirst() {
                 plannedPath.addLine(to: project(lng: pt.longitude, lat: pt.latitude, in: size))
@@ -570,11 +579,12 @@ struct VectorFootprintMapView: View {
         // 3. Stop dots (upcoming / visited / current)
         for dot in playback.stopDots {
             let pt = project(lng: dot.coordinate.longitude, lat: dot.coordinate.latitude, in: size)
-            let radius: CGFloat = switch dot.state {
-            case .current: 7.5
-            case .visited: 5.0
-            case .upcoming: 4.5
-            }
+            let radius: CGFloat =
+                switch dot.state {
+                case .current: 7.5
+                case .visited: 5.0
+                case .upcoming: 4.5
+                }
             if dot.state == .current {
                 let halo = CGRect(x: pt.x - 13, y: pt.y - 13, width: 26, height: 26)
                 context.fill(Path(ellipseIn: halo), with: .color(color.opacity(0.22)))
@@ -607,12 +617,14 @@ struct VectorFootprintMapView: View {
                 var mirrored: [CLLocationCoordinate2D] = [tipCoord]
                 for c in stretchCoords {
                     mirrored.append(c)
-                    mirrored.append(CLLocationCoordinate2D(
-                        latitude: max(-85, min(85, 2 * tipCoord.latitude - c.latitude)),
-                        longitude: max(-180, min(180, 2 * tipCoord.longitude - c.longitude))
-                    ))
+                    mirrored.append(
+                        CLLocationCoordinate2D(
+                            latitude: max(-85, min(85, 2 * tipCoord.latitude - c.latitude)),
+                            longitude: max(-180, min(180, 2 * tipCoord.longitude - c.longitude))
+                        ))
                 }
-                fitPlaybackCoords(mirrored, in: size, topPad: topPad, bottomPad: bottomPad, duration: isSlideTransition ? 0.5 : 0.25)
+                fitPlaybackCoords(
+                    mirrored, in: size, topPad: topPad, bottomPad: bottomPad, duration: isSlideTransition ? 0.5 : 0.25)
             } else {
                 let basePt = baseProject(lng: tipCoord.longitude, lat: tipCoord.latitude, in: size)
                 let targetScale = max(scale, 3.2)
@@ -643,9 +655,10 @@ struct VectorFootprintMapView: View {
         guard !coords.isEmpty else { return }
         let basePts = coords.map { baseProject(lng: $0.longitude, lat: $0.latitude, in: size) }
         guard let minX = basePts.map(\.x).min(),
-              let maxX = basePts.map(\.x).max(),
-              let minY = basePts.map(\.y).min(),
-              let maxY = basePts.map(\.y).max() else {
+            let maxX = basePts.map(\.x).max(),
+            let minY = basePts.map(\.y).min(),
+            let maxY = basePts.map(\.y).max()
+        else {
             return
         }
 

@@ -65,7 +65,8 @@ enum OTTheme {
         allYears: [Int],
         selectedYear: Int? = nil
     ) -> Color {
-        let placeMoments = moments
+        let placeMoments =
+            moments
             .filter { $0.placeId == placeId }
             .sorted { $0.occurredAt > $1.occurredAt }
         let momentYears = placeMoments.compactMap { Int($0.dateKey.prefix(4)) }
@@ -87,11 +88,13 @@ enum OTTheme {
         if let latestMomentYear = momentYears.first {
             return colorForYear(latestMomentYear, allYears: allYears)
         }
-        if let tripYear = trips
+        if let tripYear =
+            trips
             .filter({ $0.placeIds.contains(placeId) })
             .map(\.startYear)
             .filter({ $0 > 0 })
-            .max() {
+            .max()
+        {
             return colorForYear(tripYear, allYears: allYears)
         }
         let fallbackYear = allYears.max() ?? Calendar.current.component(.year, from: Date())
@@ -142,13 +145,14 @@ extension Color {
     }
 
     static func adaptive(light: UInt32, dark: UInt32) -> Color {
-        Color(uiColor: UIColor { traits in
-            let hex = traits.userInterfaceStyle == .dark ? dark : light
-            let r = CGFloat((hex >> 16) & 0xFF) / 255.0
-            let g = CGFloat((hex >> 8) & 0xFF) / 255.0
-            let b = CGFloat(hex & 0xFF) / 255.0
-            return UIColor(red: r, green: g, blue: b, alpha: 1.0)
-        })
+        Color(
+            uiColor: UIColor { traits in
+                let hex = traits.userInterfaceStyle == .dark ? dark : light
+                let r = CGFloat((hex >> 16) & 0xFF) / 255.0
+                let g = CGFloat((hex >> 8) & 0xFF) / 255.0
+                let b = CGFloat(hex & 0xFF) / 255.0
+                return UIColor(red: r, green: g, blue: b, alpha: 1.0)
+            })
     }
 }
 

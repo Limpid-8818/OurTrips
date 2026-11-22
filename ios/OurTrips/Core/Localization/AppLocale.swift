@@ -30,7 +30,8 @@ enum AppLocale {
             return "zh-Hans"
         }
         let supportedPrefixes = ["en", "ja", "ko", "fr", "de", "es", "it", "pt", "ru", "ar", "vi"]
-        for code in supportedPrefixes where lower == code || lower.hasPrefix("\(code)-") || lower.hasPrefix("\(code)_") {
+        for code in supportedPrefixes where lower == code || lower.hasPrefix("\(code)-") || lower.hasPrefix("\(code)_")
+        {
             return code
         }
         return "en"

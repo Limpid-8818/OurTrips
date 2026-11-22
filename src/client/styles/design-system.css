@@ -1,39 +1,58 @@
 /* Cascade layers for trip-map and drawer components */
 @layer base, drawer, components;
 
-@import './reset.css' layer(base);
-@import './icons.css' layer(base);
-@import '../../vendor/trip-map/styles.css';
-@import './trip-chat.css';
-@import './checkin-entry.css';
-@import './map.css';
-@import './components.css';
-@import './calendar.css';
-@import './review.css';
+@import "./tokens.css";
+@import "./reset.css" layer(base);
+@import "./icons.css" layer(base);
+@import "../../vendor/trip-map/styles.css";
+@import "./trip-chat.css";
+@import "./checkin-entry.css";
+@import "./map.css";
+@import "./components.css";
+@import "./calendar.css";
+@import "./review.css";
 
-/* Sync page theme with the map's clock/lighting scheme attribute */
-:root:has([data-trip-map-scheme='dark']) {
-  color-scheme: dark;
-  --color-bg: #111110;
-  --color-surface: #181817;
-  --color-border: #2a2a28;
-  --color-inline: #191918;
-  --color-hover: #1d1d1b;
-  --color-tx: #eeeeec;
-  --color-tx-2: #b5b3ad;
-  --color-tx-3: #85837c;
+:root {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", Arial, sans-serif;
+  --font-serif:
+    "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia,
+    serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --drawer-width: 26.5rem;
+  --calendar-drawer-width: 27rem;
+  --drawer-background: var(--color-bg);
+  --drawer-foreground: var(--color-tx);
+  --drawer-border: var(--color-border);
+  --drawer-handle: var(--color-border);
+  --topbar-top: calc(env(safe-area-inset-top) + 0.85rem);
+  --topbar-height: 2.5rem;
+  --app-content-top: calc(var(--topbar-top) + var(--topbar-height) + 0.85rem);
+}
+
+:root[data-scheme="dark"],
+:root:has([data-trip-map-scheme="dark"]) {
+  --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
   --drawer-background: var(--color-bg);
   --drawer-foreground: var(--color-tx);
   --drawer-border: var(--color-border);
   --drawer-handle: var(--color-border);
 }
 
-:root {
-  --calendar-drawer-width: 27rem;
-  --drawer-background: var(--color-bg);
-  --drawer-foreground: var(--color-tx);
-  --drawer-border: var(--color-border);
-  --drawer-handle: var(--color-border);
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]):not(:has([data-trip-map-scheme="light"])) {
+    --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
 }
 
 /* Position map utility buttons cleanly below the floating TopBar */

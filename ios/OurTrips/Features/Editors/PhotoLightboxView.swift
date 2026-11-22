@@ -137,7 +137,9 @@ struct PhotoLightboxView: View {
         isPreparingShare = true
         defer { isPreparingShare = false }
         let item = media[currentIndex]
-        if case .image(let img) = await AuthenticatedImageLoader.shared.load(path: item.url, mimeTypeHint: item.mimeType) {
+        if case .image(let img) = await AuthenticatedImageLoader.shared.load(
+            path: item.url, mimeTypeHint: item.mimeType)
+        {
             sharePayload = SharePhotoPayload(image: img)
         }
     }
@@ -303,7 +305,8 @@ private struct ZoomableImageScrollView: UIViewRepresentable {
         context.coordinator.imageView = imageView
         context.coordinator.lastResetToken = resetToken
 
-        let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleDoubleTap(_:)))
+        let doubleTap = UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.handleDoubleTap(_:)))
         doubleTap.numberOfTapsRequired = 2
         scrollView.addGestureRecognizer(doubleTap)
 

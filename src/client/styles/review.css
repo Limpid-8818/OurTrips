@@ -1,6 +1,12 @@
 /* ============================================================================
-   Review.astro
+   Annual & All-Time Review
    ============================================================================ */
+
+.review-page {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: var(--app-content-top) 1.25rem 4rem;
+}
 
 .year-hero {
   & h1 {
@@ -152,7 +158,7 @@
       position: absolute;
       inset: 0;
       background: linear-gradient(to top, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0) 45%);
-      content: '';
+      content: "";
     }
   }
 
@@ -249,57 +255,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The rest of the trips, a line each under the covers, two columns on a wide screen read
-   down each in turn. */
-.year-more-trips {
-  display: grid;
-  margin-top: 1rem;
-  border-top: 1px solid var(--color-border);
-
-  @media (width >= 40rem) {
-    grid-template-rows: repeat(var(--rows), auto);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: column;
-    column-gap: 1.5rem;
-  }
-
-  & a {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding-block: 0.625rem;
-    border-bottom: 1px solid var(--color-border);
-    text-decoration: none;
-
-    @media (hover: hover) {
-      &:hover .year-more-trips__title {
-        text-decoration: underline;
-        text-underline-offset: 0.15em;
-      }
-    }
-  }
-}
-
-.year-more-trips__date,
-.year-more-trips__meta {
-  flex: none;
-  color: var(--color-tx-2);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.year-more-trips__date {
-  min-width: 2.75rem;
-}
-
-.year-more-trips__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Cities by how much was written in each, as bars under the map, over its outline where
    that reaches down past it. */
 .year-cities {
@@ -326,7 +281,11 @@
   width: calc(var(--share) * 100%);
   height: 0.625rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-tx) calc(25% + var(--share) * 55%), var(--color-bg));
+  background: color-mix(
+    in srgb,
+    var(--color-tx) calc(25% + var(--share) * 55%),
+    var(--color-bg)
+  );
 }
 
 .year-cities__count {
@@ -491,7 +450,7 @@
    and price, dots leading to its city; the bad ones struck out. Two columns where
    there's room. */
 .year-menu {
-  --menu-serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', serif;
+  --menu-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
   padding: 2rem 1rem 1.5rem;
   border: 1px solid var(--color-border);
   border-radius: 0.75rem;
@@ -530,7 +489,7 @@
     height: 1px;
     background: currentColor;
     opacity: 0.5;
-    content: '';
+    content: "";
   }
 }
 
@@ -692,205 +651,8 @@
   }
 }
 
-.year-devices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 0.75rem;
-
-  & a {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: 0.625rem;
-    text-decoration: none;
-    transition: background-color 140ms var(--ease);
-
-    &:hover {
-      background: var(--color-hover);
-    }
-  }
-}
-
-/* Its picture, when it has one, tilted in from the card's corner and lifting on hover. */
-.year-devices .has-image {
-  position: relative;
-  overflow: hidden;
-  padding-right: 4.5rem;
-}
-
-.year-devices__image {
-  position: absolute;
-  right: 0.375rem;
-  bottom: -1.25rem;
-  width: 4rem;
-  height: 5rem;
-  object-fit: contain;
-  rotate: 12deg;
-  transition: translate 300ms var(--ease-out);
-
-  @media (hover: hover) {
-    a:hover > & {
-      translate: 0 -0.5rem;
-    }
-  }
-}
-
-.year-devices__category,
-.year-devices__meta {
-  color: var(--color-tx-2);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* The day and the price each kept whole, the price going under when they don't fit. */
-.year-devices__meta span {
-  white-space: nowrap;
-}
-
-.year-devices__name {
-  font-weight: 500;
-}
-
-.year-nav {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  margin-top: 4rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.year-nav__next {
-  justify-self: end;
-}
-
-.year-share {
-  position: relative;
-}
-
-.year-share__toggle {
-  padding: 0.25rem 0.875rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: var(--color-tx-2);
-  font: inherit;
-  font-size: 0.875rem;
-  transition:
-    background-color 140ms var(--ease),
-    color 140ms var(--ease),
-    scale 140ms var(--ease-out);
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background: var(--color-hover);
-      color: var(--color-tx);
-    }
-  }
-
-  &:active {
-    scale: 0.97;
-  }
-
-  &[aria-disabled='true'] {
-    cursor: progress;
-  }
-}
-
-/* The two ways to share, above the button. */
-.year-share__options {
-  position: absolute;
-  bottom: calc(100% + 0.5rem);
-  left: 50%;
-  z-index: 1;
-  display: grid;
-  width: max-content;
-  padding: 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
-  background: var(--color-bg);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
-  translate: -50% 0;
-  transform-origin: bottom center;
-
-  &:not([hidden]) {
-    animation: year-share-open 160ms var(--ease-out);
-  }
-
-  & button {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding: 0.375rem 0.75rem;
-    border-radius: 0.5rem;
-    color: var(--color-tx);
-    font: inherit;
-    font-size: 0.875rem;
-    text-align: start;
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        background: var(--color-hover);
-      }
-    }
-
-    &:focus-visible {
-      background: var(--color-hover);
-    }
-  }
-
-  & span {
-    color: var(--color-tx-3);
-    font-size: 0.75rem;
-  }
-}
-
-@keyframes year-share-open {
-  from {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-
-.year-share-mark {
-  display: none;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 4rem;
-  color: var(--color-tx-2);
-
-  & img {
-    border-radius: 999px;
-  }
-
-  & span:first-of-type {
-    color: var(--color-tx);
-    font-weight: 500;
-  }
-}
-
-.year-share-mark__url {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-
-/* While the share picture is drawn: its mark shown, and nothing caught mid-motion. */
-.is-sharing {
-  & .year-share-mark {
-    display: flex;
-  }
-
-  & *,
-  & *::before,
-  & *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
 /* Motion, once each: the year rises in as the page opens and its counts follow; every
-   section rises in the first time it scrolls into view, then its parts in turn. A
-   section waits hidden only while the page's script is there to reveal it. */
+   section rises in the first time it scrolls into view, then its parts in turn. */
 @media (prefers-reduced-motion: no-preference) {
   .year-hero h1 {
     animation: year-rise 900ms var(--ease-out) backwards;
@@ -907,18 +669,12 @@
       translate 700ms var(--ease-out);
   }
 
-  .year-motion .year-section:not(.is-revealed) {
-    opacity: 0;
-    translate: 0 2rem;
-  }
-
   .is-revealed {
     & .year-cities__bar {
       animation: year-bar-wipe 900ms var(--ease-out) backwards;
       animation-delay: calc(500ms + var(--index) * 90ms);
     }
 
-    /* A menu's first few are all that rise in one by one; the rest follow together. */
     & .year-menu li {
       animation: year-rise 600ms var(--ease-out) backwards;
       animation-delay: calc(150ms + min(var(--order), 8) * 60ms);
@@ -931,109 +687,10 @@
       animation-delay: calc(150ms + min(var(--index), 12) * 90ms);
     }
 
-    & .year-devices__image {
-      animation: year-device-peek 900ms var(--ease-out) backwards;
-      animation-delay: calc(300ms + var(--index) * 120ms);
-    }
-
     & .year-trips path {
       animation: year-trip-draw 1600ms var(--ease-out) backwards;
       animation-delay: calc(500ms + min(var(--index), 12) * 150ms);
     }
-  }
-}
-
-/* Where the browser ties animations to scrolling, all below the top moves with it instead
-   (the page's script leaves them to it): each part rises, wipes or draws in as it comes
-   into view, by how far it has, and once all the way in stays so (keepPlayed). Nothing waits
-   hidden for a script, and a page restored part way down is simply as far along as it's
-   scrolled. Here and in the parts, each is written out property by property, never as the
-   animation shorthand: the build's minifier folds a timeline into the shorthand, which
-   browsers don't take yet, dropping the whole declaration. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .year-scroll {
-      & .year-section {
-        animation-name: year-rise;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 12rem;
-      }
-
-      & .year-trips li,
-      & .year-highlights li,
-      & .year-menu li,
-      & .year-devices li,
-      & .year-years li {
-        animation-name: year-rise;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 100%;
-      }
-
-      /* A section's figures rise one after the other, the parts' own leads too. */
-      & .year-lead > span {
-        animation-name: year-rise;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 100%;
-      }
-
-      & .year-lead > span + span {
-        animation-range: entry 40% cover 25%;
-      }
-
-      & .year-cities__bar {
-        animation-name: year-bar-wipe;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: view();
-        animation-range: cover calc(8% + var(--index) * 3%) cover calc(30% + var(--index) * 3%);
-      }
-
-      /* A device's picture peeks up out of its card's corner as the card comes up; the
-         card clips it, so it follows the card's place rather than the card's box. */
-      & .year-devices li {
-        view-timeline: --device;
-      }
-
-      & .year-devices__image {
-        animation-name: year-device-peek;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: --device;
-        animation-range: entry 40% cover 40%;
-      }
-
-      /* Each trip's route draws as its card comes up. */
-      & .year-trips li {
-        view-timeline: --trip;
-      }
-
-      & .year-trips path {
-        animation-name: year-trip-draw;
-        animation-timing-function: linear;
-        animation-fill-mode: both;
-        animation-timeline: --trip;
-        animation-range: entry 50% cover 45%;
-      }
-    }
-  }
-}
-
-/* From below the card's edge, upright, up past its place and tilted, then settling.
-   Through transform, over the picture's own tilt (undone first, so it moves straight up
-   and turns to these angles): translate is left to its hover, whose transition an
-   animation of the same property, kept on once it's done, would stop from playing. */
-@keyframes year-device-peek {
-  from {
-    transform: rotate(-12deg) translateY(5rem) rotate(-8deg);
-  }
-  70% {
-    transform: rotate(-12deg) translateY(-0.5rem) rotate(16deg);
   }
 }
 
@@ -1044,7 +701,6 @@
   }
 }
 
-/* The bar's own shape, so its leading edge stays round while it wipes in. */
 @keyframes year-bar-wipe {
   from {
     clip-path: inset(0 100% 0 0 round 999px);
@@ -1055,7 +711,7 @@
 }
 
 /* ============================================================================
-   YearMosaic.astro
+   Year Mosaic
    ============================================================================ */
 
 /* One grid for the year, each tile placed by its month and day: rows of months here,
@@ -1165,7 +821,7 @@
 
   /* A trip's days joined by a band behind them, across the gaps between. */
   &.is-trip::before {
-    content: '';
+    content: "";
     position: absolute;
     inset: -2px calc(var(--gap) / -2 - 0.5px);
     background: color-mix(in srgb, var(--color-tx) 16%, transparent);
@@ -1310,7 +966,7 @@
 }
 
 /* ============================================================================
-   YearFootprint.astro
+   Year Footprint
    ============================================================================ */
 
 .year-footprint {
@@ -1414,7 +1070,8 @@
         animation-timing-function: linear;
         animation-fill-mode: both;
         animation-timeline: --map;
-        animation-range: cover calc(10% + min(var(--trip), 6) * 3%) cover calc(40% + min(var(--trip), 6) * 3%);
+        animation-range: cover calc(10% + min(var(--trip), 6) * 3%) cover
+          calc(40% + min(var(--trip), 6) * 3%);
       }
 
       & .year-footprint__dots {

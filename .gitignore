@@ -1,14 +1,35 @@
-node_modules/
+# Build output
 dist/
 .wrangler/
+
+# Dependencies
+node_modules/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Environment variables & secrets
 .dev.vars
 .env
-.env.local
+.env.*
+!.env.example
+
+# macOS & IDE
 .DS_Store
-*.log
+*.tsbuildinfo
+.idea/
+!.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# iOS build artifacts & local config
 ios/DerivedData/
 ios/build/
-ios/Config/Backend.local.xcconfig
 ios/**/xcuserdata/
-ios/**/*.xcworkspace/xcuserdata/
-
+ios/.swiftpm/
+ios/Config/Backend.local.xcconfig

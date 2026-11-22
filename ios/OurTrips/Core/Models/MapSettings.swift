@@ -169,12 +169,13 @@ struct MapSettings: Equatable, Codable, Sendable {
 
     static func load() -> MapSettings {
         #if DEBUG
-        if UITestSupport.isEnabled {
-            return .default
-        }
+            if UITestSupport.isEnabled {
+                return .default
+            }
         #endif
         guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let decoded = try? JSONDecoder().decode(MapSettings.self, from: data) else {
+            let decoded = try? JSONDecoder().decode(MapSettings.self, from: data)
+        else {
             return .default
         }
         return decoded
@@ -182,9 +183,9 @@ struct MapSettings: Equatable, Codable, Sendable {
 
     func save() {
         #if DEBUG
-        if UITestSupport.isEnabled {
-            return
-        }
+            if UITestSupport.isEnabled {
+                return
+            }
         #endif
         if let data = try? JSONEncoder().encode(self) {
             UserDefaults.standard.set(data, forKey: Self.storageKey)

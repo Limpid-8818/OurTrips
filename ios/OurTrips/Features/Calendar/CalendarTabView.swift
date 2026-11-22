@@ -64,15 +64,17 @@ struct CalendarTabView: View {
         cal.timeZone = TimeZone(secondsFromGMT: 0)!
         let firstComps = DateComponents(year: year, month: month, day: 1)
         guard let firstDate = cal.date(from: firstComps),
-              let range = cal.range(of: .day, in: .month, for: firstDate) else {
+            let range = cal.range(of: .day, in: .month, for: firstDate)
+        else {
             return []
         }
         // Monday-first offset (0 = Mon ... 6 = Sun)
-        let weekday = cal.component(.weekday, from: firstDate) // 1 = Sun, 2 = Mon
+        let weekday = cal.component(.weekday, from: firstDate)  // 1 = Sun, 2 = Mon
         let leadingBlanks = (weekday + 5) % 7
 
         var cells: [DayCell] = (0..<leadingBlanks).map {
-            DayCell(id: "lead-\($0)", dateKey: nil, dayNumber: nil, chinaDay: nil, moments: [], bills: [], thumbMedia: nil)
+            DayCell(
+                id: "lead-\($0)", dateKey: nil, dayNumber: nil, chinaDay: nil, moments: [], bills: [], thumbMedia: nil)
         }
 
         let mMap = momentsByDate
@@ -83,20 +85,24 @@ struct CalendarTabView: View {
             let ms = (mMap[dk] ?? []).sorted { $0.occurredAt < $1.occurredAt }
             let bs = (bMap[dk] ?? []).sorted { $0.occurredAt < $1.occurredAt }
             let thumb = ms.flatMap(\.media).first
-            cells.append(DayCell(
-                id: dk,
-                dateKey: dk,
-                dayNumber: day,
-                chinaDay: ChinaCalendar.day(for: dk),
-                moments: ms,
-                bills: bs,
-                thumbMedia: thumb
-            ))
+            cells.append(
+                DayCell(
+                    id: dk,
+                    dateKey: dk,
+                    dayNumber: day,
+                    chinaDay: ChinaCalendar.day(for: dk),
+                    moments: ms,
+                    bills: bs,
+                    thumbMedia: thumb
+                ))
         }
 
         while cells.count % 7 != 0 {
             let idx = cells.count
-            cells.append(DayCell(id: "trail-\(idx)", dateKey: nil, dayNumber: nil, chinaDay: nil, moments: [], bills: [], thumbMedia: nil))
+            cells.append(
+                DayCell(
+                    id: "trail-\(idx)", dateKey: nil, dayNumber: nil, chinaDay: nil, moments: [], bills: [],
+                    thumbMedia: nil))
         }
         return cells
     }
@@ -274,7 +280,8 @@ struct CalendarTabView: View {
         let comps = DateComponents(year: year, month: month, day: 1)
         let cal = Calendar(identifier: .gregorian)
         if let base = cal.date(from: comps),
-           let moved = cal.date(byAdding: .month, value: delta, to: base) {
+            let moved = cal.date(byAdding: .month, value: delta, to: base)
+        {
             year = cal.component(.year, from: moved)
             month = cal.component(.month, from: moved)
             selectedDateKey = nil
@@ -410,7 +417,9 @@ struct CalendarTabView: View {
                         HStack(alignment: .top, spacing: 1) {
                             Text("\(dayNumber)")
                                 .font(.caption.monospacedDigit().weight(isToday || hasActivity ? .bold : .medium))
-                                .foregroundStyle(cell.thumbMedia != nil ? .white : (hasActivity ? OTTheme.ink : OTTheme.inkSecondary))
+                                .foregroundStyle(
+                                    cell.thumbMedia != nil ? .white : (hasActivity ? OTTheme.ink : OTTheme.inkSecondary)
+                                )
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
 
@@ -496,7 +505,9 @@ struct CalendarTabView: View {
                                     .fixedSize(horizontal: true, vertical: false)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 2)
-                                    .background((chinaDay.kind == .dayOff ? OTTheme.good : OTTheme.warn).opacity(0.16), in: Capsule())
+                                    .background(
+                                        (chinaDay.kind == .dayOff ? OTTheme.good : OTTheme.warn).opacity(0.16),
+                                        in: Capsule())
                             }
                         }
 
@@ -543,11 +554,14 @@ struct CalendarTabView: View {
                             Button {
                                 appState.openTripOnMap(dayTrip.id)
                             } label: {
-                                Label("属于旅程：\(dayTrip.title)", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(OTTheme.accent)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
+                                Label(
+                                    "属于旅程：\(dayTrip.title)",
+                                    systemImage: "point.topleft.down.to.point.bottomright.curvepath"
+                                )
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(OTTheme.accent)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
                             }
                             .buttonStyle(.plain)
                         } else if !dayMoments.isEmpty || !dayBills.isEmpty {
@@ -754,7 +768,9 @@ struct CalendarTabView: View {
                                     } label: {
                                         HStack(spacing: 4) {
                                             Text(GeoMath.formatMonthLabel(month: m))
-                                                .font(.subheadline.monospacedDigit().weight(isCurrent ? .bold : .medium))
+                                                .font(
+                                                    .subheadline.monospacedDigit().weight(isCurrent ? .bold : .medium)
+                                                )
                                                 .lineLimit(1)
                                                 .minimumScaleFactor(0.8)
                                             if hasData {
@@ -763,10 +779,15 @@ struct CalendarTabView: View {
                                                     .frame(width: 5, height: 5)
                                             }
                                         }
-                                        .foregroundStyle(isCurrent ? OTTheme.background : (hasData ? OTTheme.ink : OTTheme.inkTertiary))
+                                        .foregroundStyle(
+                                            isCurrent
+                                                ? OTTheme.background : (hasData ? OTTheme.ink : OTTheme.inkTertiary)
+                                        )
                                         .frame(maxWidth: .infinity)
                                         .frame(height: 38)
-                                        .background(isCurrent ? OTTheme.ink : OTTheme.inlineFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                        .background(
+                                            isCurrent ? OTTheme.ink : OTTheme.inlineFill,
+                                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                     }
                                     .buttonStyle(.plain)
                                 }

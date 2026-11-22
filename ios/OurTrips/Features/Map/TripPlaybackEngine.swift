@@ -99,7 +99,8 @@ struct PlaybackMeasuredLine: Sendable {
         )
         var passed = Array(coordinates.prefix(seg + 1))
         if let last = passed.last,
-           abs(last.latitude - tip.latitude) > 1e-7 || abs(last.longitude - tip.longitude) > 1e-7 {
+            abs(last.latitude - tip.latitude) > 1e-7 || abs(last.longitude - tip.longitude) > 1e-7
+        {
             passed.append(tip)
         }
         let heading = GeoMath.bearingDegrees(from: start, to: end)
@@ -312,7 +313,8 @@ final class TripPlaybackEngine {
     var currentClock: PlaybackClock? {
         guard !stops.isEmpty else { return nil }
         if let from = activeLegFrom, let to = activeLegTo,
-           stops.indices.contains(from), stops.indices.contains(to) {
+            stops.indices.contains(from), stops.indices.contains(to)
+        {
             return interpolatedClock(from: stops[from], to: stops[to], fraction: activeLegFraction)
         }
         switch currentSlide {
@@ -357,7 +359,8 @@ final class TripPlaybackEngine {
         if trip.drivingKm > 0 {
             list.append((Int(trip.drivingKm.rounded()).formatted(), String(localized: "公里自驾")))
             if drivingHours >= 0.1 {
-                let hrText = abs(drivingHours - drivingHours.rounded()) < 0.05
+                let hrText =
+                    abs(drivingHours - drivingHours.rounded()) < 0.05
                     ? "\(Int(drivingHours.rounded()))"
                     : String(format: "%.1f", drivingHours)
                 list.append((hrText, String(localized: "小时车程")))
@@ -430,14 +433,15 @@ final class TripPlaybackEngine {
             let fromStop = builtStops[idx - 1]
             let toStop = builtStops[idx]
             guard let fromPlace = fromStop.place, let toPlace = toStop.place else {
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: .car,
-                    line: .empty,
-                    distanceKm: 0,
-                    headingDegrees: 0
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: .car,
+                        line: .empty,
+                        distanceKm: 0,
+                        headingDegrees: 0
+                    ))
                 continue
             }
 
@@ -445,14 +449,15 @@ final class TripPlaybackEngine {
             let toCoord = CLLocationCoordinate2D(latitude: toPlace.latitude, longitude: toPlace.longitude)
 
             if fromPlace.id == toPlace.id {
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: .car,
-                    line: PlaybackMeasuredLine(coordinates: [fromCoord]),
-                    distanceKm: 0,
-                    headingDegrees: 0
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: .car,
+                        line: PlaybackMeasuredLine(coordinates: [fromCoord]),
+                        distanceKm: 0,
+                        headingDegrees: 0
+                    ))
                 continue
             }
 
@@ -461,36 +466,40 @@ final class TripPlaybackEngine {
             if let seg = segLookup[key] {
                 var coords = GeoMath.coordinates(from: seg)
                 if coords.count < 2 {
-                    coords = (seg.mode == .plane || seg.mode == .ferry)
+                    coords =
+                        (seg.mode == .plane || seg.mode == .ferry)
                         ? GeoMath.greatCircleArc(from: fromCoord, to: toCoord)
                         : [fromCoord, toCoord]
                 }
                 let measured = PlaybackMeasuredLine(coordinates: coords)
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: seg.mode,
-                    line: measured,
-                    distanceKm: seg.distanceKm > 0 ? seg.distanceKm : dist,
-                    headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: seg.mode,
+                        line: measured,
+                        distanceKm: seg.distanceKm > 0 ? seg.distanceKm : dist,
+                        headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
+                    ))
                 if seg.mode == .car {
                     totalDrivingSec += seg.durationSec > 0 ? seg.durationSec : (dist / 75.0) * 3600.0
                 }
             } else {
                 let mode = straightLookup[key] ?? (dist > 1100 ? .plane : .car)
-                let coords: [CLLocationCoordinate2D] = (mode == .plane || mode == .ferry)
+                let coords: [CLLocationCoordinate2D] =
+                    (mode == .plane || mode == .ferry)
                     ? GeoMath.greatCircleArc(from: fromCoord, to: toCoord)
                     : [fromCoord, toCoord]
                 let measured = PlaybackMeasuredLine(coordinates: coords)
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: mode,
-                    line: measured,
-                    distanceKm: dist,
-                    headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: mode,
+                        line: measured,
+                        distanceKm: dist,
+                        headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
+                    ))
                 if mode == .car {
                     totalDrivingSec += (dist / 75.0) * 3600.0
                 }
@@ -510,17 +519,19 @@ final class TripPlaybackEngine {
         // Resolve initial slide
         var initialSlide = 0
         if let startMomentId,
-           let stopIdx = builtStops.firstIndex(where: { $0.id == startMomentId }),
-           let matchSlide = slides.firstIndex(where: {
-               if case .stop(let idx) = $0 { return idx == stopIdx }
-               return false
-           }) {
+            let stopIdx = builtStops.firstIndex(where: { $0.id == startMomentId }),
+            let matchSlide = slides.firstIndex(where: {
+                if case .stop(let idx) = $0 { return idx == stopIdx }
+                return false
+            })
+        {
             initialSlide = matchSlide
         } else if startIndex > 0,
-                  let matchSlide = slides.firstIndex(where: {
-                      if case .stop(let idx) = $0 { return idx == min(startIndex, builtStops.count - 1) }
-                      return false
-                  }) {
+            let matchSlide = slides.firstIndex(where: {
+                if case .stop(let idx) = $0 { return idx == min(startIndex, builtStops.count - 1) }
+                return false
+            })
+        {
             initialSlide = matchSlide
         }
 
@@ -763,7 +774,8 @@ final class TripPlaybackEngine {
         case .stop(let stopIdx):
             let stop = stops[stopIdx]
             let baseDur = Self.baseStopDuration(for: stop)
-            let canAnimateLeg = animateArrival
+            let canAnimateLeg =
+                animateArrival
                 && stopIdx > 0
                 && previousDrawnStop < stopIdx
                 && legs.indices.contains(stopIdx - 1)
@@ -871,8 +883,9 @@ final class TripPlaybackEngine {
                 shouldUpdateOverlay = true
                 shouldFollowCamera = true
             } else if stopIdx + 1 < stops.count,
-                      legs.indices.contains(stopIdx),
-                      !legs[stopIdx].isZeroLength {
+                legs.indices.contains(stopIdx),
+                !legs[stopIdx].isZeroLength
+            {
                 // Phase 2: Gentle onward drive toward the next stop during the stop's remaining hold
                 let onwardWindow = max(0.4, duration - arrivalDelay)
                 let onwardElapsed = max(0, driveElapsed - arrivalDelay)
@@ -940,7 +953,8 @@ final class TripPlaybackEngine {
         var activeHeading: Double = 0
 
         if let from = activeLegFrom, let to = activeLegTo,
-           legs.indices.contains(from), to == from + 1 {
+            legs.indices.contains(from), to == from + 1
+        {
             let leg = legs[from]
             activeMode = leg.mode
             if let walked = leg.line.walk(fraction: activeLegFraction) {
@@ -999,12 +1013,13 @@ final class TripPlaybackEngine {
                 )
             } else {
                 seenDotIndexByPlace[placeKey] = dots.count
-                dots.append(PlaybackStopDot(
-                    id: placeKey,
-                    coordinate: GeoPoint(coord),
-                    name: stop.shortPlaceName,
-                    state: state
-                ))
+                dots.append(
+                    PlaybackStopDot(
+                        id: placeKey,
+                        coordinate: GeoPoint(coord),
+                        name: stop.shortPlaceName,
+                        state: state
+                    ))
             }
         }
 
@@ -1040,15 +1055,16 @@ final class TripPlaybackEngine {
         }
 
         // Show vehicle head only while moving along a leg or on a stop/day when multi-place route exists
-        let showTip: GeoPoint? = if case .intro = currentSlide {
-            nil
-        } else if case .summary = currentSlide {
-            nil
-        } else if let tipCoord {
-            GeoPoint(tipCoord)
-        } else {
-            nil
-        }
+        let showTip: GeoPoint? =
+            if case .intro = currentSlide {
+                nil
+            } else if case .summary = currentSlide {
+                nil
+            } else if let tipCoord {
+                GeoPoint(tipCoord)
+            } else {
+                nil
+            }
 
         mapOverlay = PlaybackMapOverlay(
             tripId: trip.id,
@@ -1068,8 +1084,10 @@ final class TripPlaybackEngine {
         )
     }
 
-    private func buildCameraCommand(tip: CLLocationCoordinate2D?, heading: Double, snap: Bool) -> PlaybackCameraCommand {
-        let allPoints = plannedRoutePoints.isEmpty
+    private func buildCameraCommand(tip: CLLocationCoordinate2D?, heading: Double, snap: Bool) -> PlaybackCameraCommand
+    {
+        let allPoints =
+            plannedRoutePoints.isEmpty
             ? fallbackRoutePoints()
             : plannedRoutePoints
         let tipPoint: GeoPoint? = if let tip { GeoPoint(tip) } else { nil }
@@ -1080,7 +1098,8 @@ final class TripPlaybackEngine {
 
         case .day(_, _, _, let firstStopIdx):
             let stretch = stretchPoints(forStop: firstStopIdx, preferIncoming: false)
-            let focus = tipPoint
+            let focus =
+                tipPoint
                 ?? stretch.first
                 ?? allPoints.first
                 ?? GeoPoint(latitude: 35.0, longitude: 105.0)
@@ -1090,7 +1109,8 @@ final class TripPlaybackEngine {
             let preferIncoming = arrivalLegFrom != nil
             let stretch = stretchPoints(forStop: stopIdx, preferIncoming: preferIncoming)
             let stopPoint = stopGeoPoint(at: stopIdx)
-            let focus = tipPoint
+            let focus =
+                tipPoint
                 ?? stopPoint
                 ?? allPoints.first
                 ?? GeoPoint(latitude: 35.0, longitude: 105.0)
@@ -1168,12 +1188,13 @@ final class TripPlaybackEngine {
                         uniqueNames.append(name)
                     }
                 }
-                result.append(.day(
-                    day: stop.day,
-                    dateKey: stop.dateKey,
-                    placeNames: uniqueNames,
-                    firstStopIndex: stop.stopIndex
-                ))
+                result.append(
+                    .day(
+                        day: stop.day,
+                        dateKey: stop.dateKey,
+                        placeNames: uniqueNames,
+                        firstStopIndex: stop.stopIndex
+                    ))
                 lastDay = stop.day
             }
             result.append(.stop(stopIndex: stop.stopIndex))
@@ -1270,10 +1291,11 @@ final class TripPlaybackEngine {
         }
         let nights = to.day - from.day
         guard fraction > 0,
-              nights >= 0, nights <= 1,
-              let startMin = Self.parseMinutes(from.time),
-              let endMin = Self.parseMinutes(to.time),
-              endMin + nights * 1440 >= startMin else {
+            nights >= 0, nights <= 1,
+            let startMin = Self.parseMinutes(from.time),
+            let endMin = Self.parseMinutes(to.time),
+            endMin + nights * 1440 >= startMin
+        else {
             return PlaybackClock(day: from.day, dateKey: from.dateKey, time: from.time)
         }
         let totalMin = Int(floor(Double(startMin) + Double(endMin + nights * 1440 - startMin) * fraction))

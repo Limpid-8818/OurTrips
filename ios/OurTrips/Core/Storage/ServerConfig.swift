@@ -6,26 +6,28 @@ enum ServerConfig {
 
     static let currentOrigin: String = {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "OurTripsAPIOrigin") as? String,
-              let origin = normalizeOrigin(raw) else {
+            let origin = normalizeOrigin(raw)
+        else {
             fatalError("Missing or invalid OURTRIPS_API_ORIGIN build setting")
         }
         #if !DEBUG
-        guard origin.hasPrefix("https://") else {
-            fatalError("OURTRIPS_API_ORIGIN must use HTTPS in Release builds")
-        }
+            guard origin.hasPrefix("https://") else {
+                fatalError("OURTRIPS_API_ORIGIN must use HTTPS in Release builds")
+            }
         #endif
         return origin
     }()
 
     static func normalizeOrigin(_ raw: String) -> String? {
         guard let components = URLComponents(string: raw),
-              let scheme = components.scheme?.lowercased(),
-              (scheme == "https" || scheme == "http"),
-              let host = components.host?.lowercased(), !host.isEmpty,
-              components.user == nil, components.password == nil,
-              components.path.isEmpty || components.path == "/",
-              components.query == nil, components.fragment == nil,
-              let url = components.url, url.host != nil else {
+            let scheme = components.scheme?.lowercased(),
+            scheme == "https" || scheme == "http",
+            let host = components.host?.lowercased(), !host.isEmpty,
+            components.user == nil, components.password == nil,
+            components.path.isEmpty || components.path == "/",
+            components.query == nil, components.fragment == nil,
+            let url = components.url, url.host != nil
+        else {
             return nil
         }
         if let port = components.port {

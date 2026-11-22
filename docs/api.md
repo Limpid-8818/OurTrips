@@ -1,228 +1,484 @@
-# OurTrips API 协议
+# OurTrips HTTP API 接口文档
 
-本文是 Web、iOS、Android 共用的后端接口参考，对应实现位于 `src/worker/routes/`，输入校验与 DTO 定义位于 [`src/shared/types.ts`](../src/shared/types.ts)。原生移动端选型与平台注意事项见 [移动端接入指南](./mobile-integration.md)。
+本文档描述 `OurTrips` Cloudflare Worker 后端（`src/worker/`）对外提供的全部 HTTP API，供 Web 前端与 iOS 原生客户端共同调用。
 
-## 通用规则
+## 1. 基础约定
 
-- 生产 origin：`https://trips.yokumi.cn`（以部署配置为准），所有接口路径均以 `/api` 开头，当前无版本前缀。
-- 普通请求与响应均为 JSON（`Content-Type: application/json`），图片上传为 `multipart/form-data`，图片读取为二进制流，Web 专用 fragment 为 HTML。
-- 空间路径参数使用 `SpaceDTO.slug`，资源修改/删除路径使用资源 `id`，动态参数均需 URL 编码。
-- 图片 `url` / `thumbUrl` 为 `/api/...` 相对路径，需基于当前部署 origin 拼接。
-- JSON 使用 camelCase；客户端应忽略新增响应字段。当前无分页、增量同步、ETag、幂等键与乐观锁。
+- **Base URL**：同源部署时为 `/api`（例如 `https://trips.example.com/api`）。
+- **请求与响应格式**：除文件上传（`multipart/form-data`）与二进制媒体/头像读取外，所有接口均使用 `application/json; charset=utf-8`。
+- **时间与日期格式**：
+  - `occurredAt` / `createdAt` / `updatedAt`：ISO 8601 字符串（支持带时区偏移，如 `2026-04-10T10:20:00+08:00`）。
+  - `dateKey` / `startDate` / `endDate`：`YYYY-MM-DD` 日历日字符串（严格截取自记录发生地时区的 `occurredAt.slice(0, 10)`，跨时区回显时不发生日期偏移）。
+- **错误响应结构**：所有非 `2xx` 响应统一返回 JSON：
 
-错误响应格式为 `{ "error": "..." }`（目前无稳定机器错误码，按 HTTP 状态码分流，`error` 仅用于提示）：
+```json
+{
+  "error": "可读的中文错误提示信息"
+}
+```
 
-| 状态码 | 含义 |
-| --- | --- |
-| 200 | 读取、修改或删除成功 |
-| 201 | 注册、创建资源或导入示例成功 |
-| 400 | 参数校验失败、跨空间引用无效、媒体状态不合法或上传超限 |
-| 401 | 未登录、Session 无效或已过期；登录接口也表示邮箱/密码错误 |
-| 403 | 无权访问目标空间、无操作权限、禁止无邀请注册或无权操作他人未绑定媒体 |
-| 404 | 接口或资源不存在；无效邀请预览也返回 404 |
-| 409 | 邮箱已注册 |
-| 500 | 未处理的服务端错误 |
+| HTTP 状态码 | 含义 |
+| :--- | :--- |
+| `400 Bad Request` | 请求体 JSON 格式错误、Zod 校验未通过或关联实体不属于当前空间 |
+| `401 Unauthorized` | 未登录、Session 已过期或密码错误 |
+| `403 Forbidden` | 当前用户不是目标空间成员，或无管理员/作者权限执行写操作 |
+| `404 Not Found` | 空间、旅程、地点、记录、媒体或邀请码不存在 |
+| `409 Conflict` | 邮箱已注册或组织空间 `slug` 已被占用 |
+| `502 Bad Gateway` | 上游第三方服务（如 QQ 头像源站）不可用 |
 
-## 认证与权限
+## 2. 认证机制（Cookie 与 Bearer 双模式）
 
-服务端使用 D1 `sessions` 表存储不透明随机 Token 的 SHA-256 哈希，同时支持两种携带方式（共用同一套 Session 生命周期与撤销机制）：
+后端同时支持 **HttpOnly Cookie**（Web 浏览器默认）与 **Bearer Token**（iOS 原生客户端推荐）两种会话传递方式：
 
-- **Bearer Token（原生端推荐）**：注册/登录时附加请求头 `X-Auth-Mode: bearer`，响应 JSON 返回 `token` 与 `expiresAt` 且不写 `Set-Cookie`。后续所有 API 与私有图片请求携带 `Authorization: Bearer <token>`。
-- **Cookie Session（Web 默认）**：不带 `X-Auth-Mode: bearer` 时，服务端通过 `Set-Cookie` 写入 `ourtrips_session`（`HttpOnly`、`SameSite=Lax`、`Path=/`，HTTPS 下加 `Secure`），JSON 不返回 `token`。
+1. **Web Cookie 模式（默认）**：
+   - 登录或注册成功后，响应头自动下发 `Set-Cookie: ourtrips_session=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=34560000`。
+2. **移动端 Bearer Token 模式**：
+   - 调用 `/api/auth/login` 或 `/api/auth/register` 时，在请求头携带 `X-Auth-Mode: bearer`（或在 Query 携带 `?client=mobile`）。
+   - 响应体额外返回 `"token": "<64位十六进制会话令牌>"`。
+   - 原生客户端将 `token` 存入系统安全存储（iOS Keychain），后续所有 API 请求（包括受保护图片下载）在请求头携带：
 
-Session 规则：
+```http
+Authorization: Bearer <token>
+```
 
-- 有效期 **30 天**，启用**滑动续期**：携带有效 Session 请求任意 `/api/*` 且剩余有效期不足 **15 天**时，服务端自动将其顺延至当前时间 + 30 天（Cookie 模式同步刷新 `Set-Cookie`）。
-- 鉴权优先级：`Authorization: Bearer` 优先于 `Cookie`。
-- `POST /api/auth/logout` 仅撤销当前请求携带的 Session，不影响其他设备。
-- `GET /api/auth/me` 无有效 Session 时仍返回 `200`，此时 `user: null`、`spaces: []`；受保护接口无有效 Session 返回 `401`，已登录但空间不存在或非成员返回 `403`。
+Session 默认有效期为 **400 天**。
 
-权限级别：`公开`（无需登录）、`登录`（任意已登录用户）、`成员`（目标空间成员）、`管理员`（目标空间 `owner` 或 `admin`）。
+## 3. 认证与会话接口 (`/api/auth`)
 
-| 操作 | 额外权限限制 |
-| --- | --- |
-| 修改空间、管理邀请、移除成员 | 管理员；不能移除 `owner` |
-| 创建地点/旅程/记录/账单、上传照片、读取空间数据、同步路线、导入示例 | 成员 |
-| 修改地点、旅程 | 任意成员 |
-| 删除地点、旅程 | 创建者或管理员 |
-| 修改、删除记录 | 作者或管理员 |
-| 删除账单 | 记账人或管理员 |
-| 删除未绑定媒体 | 上传者或管理员 |
+### 3.1 获取当前会话与空间列表
 
-## 接口清单
+- **请求**：`GET /api/auth/me`
+- **鉴权**：可选（未登录时仍返回 `200`，其中 `user: null`）
+- **响应 `200 OK`**：
 
-### 服务与账号
+```json
+{
+  "user": {
+    "id": "usr_abc123",
+    "email": "aming@example.com",
+    "name": "阿明",
+    "avatarColor": "#3b82f6",
+    "createdAt": "2026-04-01T08:00:00.000Z"
+  },
+  "spaces": [
+    {
+      "id": "spc_personal1",
+      "slug": "personal-aming-1a2b",
+      "name": "阿明 的旅行地图",
+      "type": "personal",
+      "description": "个人私密旅行与日常足迹",
+      "role": "owner",
+      "memberCount": 1,
+      "hasMapboxToken": true,
+      "createdAt": "2026-04-01T08:00:00.000Z"
+    }
+  ],
+  "registrationPolicy": "invite_only"
+}
+```
 
-| 方法 | 路径 | 权限 | 成功响应 |
-| --- | --- | --- | --- |
-| GET | `/api/health` | 公开 | 200 `{ ok: true, service: "ourtrips" }` |
-| GET | `/api/auth/me` | 公开 | 200 `AuthMeResponse` |
-| POST | `/api/auth/register` | 公开 | 201 `{ user, spaces, defaultSpaceSlug, token?, expiresAt? }` |
-| POST | `/api/auth/login` | 公开 | 200 `{ user, spaces, token?, expiresAt? }` |
-| POST | `/api/auth/logout` | 公开 | 200 `{ ok: true }` |
-| GET | `/api/auth/invites/{code}` | 公开 | 200 `InvitePreview` |
-| POST | `/api/auth/invites/{code}/accept` | 登录 | 200 `{ spaceSlug, spaces }` |
+- `registrationPolicy` 取值：
+  - `"open"`：允许公开自由注册；
+  - `"invite_only"`：仅允许凭有效空间邀请码注册（若数据库尚无任何用户，首个注册用户无需邀请码自动放行）；
+  - `"closed"`：关闭公开注册，仅允许持有效邀请码注册。
 
-- `AuthMeResponse`：`user: UserDTO | null`、`spaces: SpaceDTO[]`（个人空间置顶，其余按 `createdAt` 升序）、`allowRegistration: boolean`（无用户或未配置 `invite_only` 时为 `true`）、`hasUsers: boolean`、`hasGlobalMapboxToken: boolean`。
-- `InvitePreview`：`code`、`role: "admin" | "member"`、`spaceName`、`spaceSlug`、`spaceDescription`。查询自动 `trim` 并转大写，校验过期与使用次数上限。
-- 注册请求：`email`（有效邮箱，存库转小写）、`name`（1–32 字符）、`password`（6–128 字符）、`inviteCode?`。注册必建个人空间；带有效邀请码时同时加入该组织，`defaultSpaceSlug` 指向该组织，否则指向个人空间。`allowRegistration: false` 仅限制无邀请注册，不阻止持有效邀请码注册。
-- 登录请求：`email`、`password`（非空）。`token` 与 `expiresAt` 仅在请求头含 `X-Auth-Mode: bearer` 时返回。
+### 3.2 注册新账号
 
-### 空间与成员
+- **请求**：`POST /api/auth/register`
+- **请求头**：移动端建议携带 `X-Auth-Mode: bearer`
+- **请求体**：
 
-| 方法 | 路径 | 权限 | 成功响应 |
-| --- | --- | --- | --- |
-| GET | `/api/spaces` | 登录 | 200 `{ spaces: SpaceDTO[] }` |
-| POST | `/api/spaces` | 登录 | 201 `{ space: SpaceDTO, spaces: SpaceDTO[] }` |
-| GET | `/api/spaces/{slug}/snapshot` | 成员 | 200 `SpaceSnapshotDTO` |
-| PATCH | `/api/spaces/{slug}` | 管理员 | 200 `{ spaces: SpaceDTO[] }` |
-| GET | `/api/spaces/{slug}/invites` | 管理员 | 200 `{ invites: SpaceInviteRecord[] }` |
-| POST | `/api/spaces/{slug}/invites` | 管理员 | 201 `{ invite: SpaceInviteRecord }` |
-| DELETE | `/api/spaces/{slug}/invites/{inviteId}` | 管理员 | 200 `{ ok: true }` |
-| DELETE | `/api/spaces/{slug}/members/{userId}` | 管理员 | 200 `{ ok: true }` |
-| POST | `/api/spaces/{slug}/seed-demo` | 成员 | 201 `{ ok: true, trips, places, moments }` |
+```json
+{
+  "email": "aming@example.com",
+  "name": "阿明",
+  "password": "password123",
+  "inviteCode": "AB12CD34"
+}
+```
 
-- 创建空间：`name`（1–40 字符）、`description?`（≤200 字符，默认 `""`）。创建类型为 `organization`，当前用户为 `owner`。
-- 修改空间：`name?`、`description?`、`mapboxToken?: string | null`（≤256 字符；`""` 或 `null` 均清除空间覆盖值）。
-- 创建邀请（仅组织空间）：`role?: "admin" | "member"`（默认 `member`）、`maxUses?: 1..100 | null`、`expiresInDays?: 1..365 | null`。`SpaceInviteRecord` 在 `SpaceInviteDTO` 基础上附带数据库字段 `spaceId`、`createdBy`。
-- `SpaceSnapshotDTO` 包含空间全量数据（不含未绑定记录的媒体）：
-  - `space: SpaceDTO`、`effectiveMapboxToken: string`（优先级：空间 Token → 全站 Token → `""`）
-  - `members`（按 `joinedAt` 升序）、`places`（按 `name` 升序）、`trips`（按 `startDate` 降序）、`moments` / `bills`（按 `occurredAt` 字符串升序，记录内图片按 `sortOrder` → `createdAt` 升序）
-  - `space.mapboxToken` 仅对 `owner`/`admin` 返回，普通成员缺省；地图渲染统一读 `effectiveMapboxToken`。
+- **行为说明**：
+  - 自动为新用户创建一个默认 `personal` 空间；
+  - 若携带了有效的 `inviteCode`，注册完成后自动加入对应组织空间，并将 `activeSpaceSlug` 指向该组织空间。
+- **响应 `201 Created`**：
 
-### 地点与旅程
+```json
+{
+  "user": {
+    "id": "usr_abc123",
+    "email": "aming@example.com",
+    "name": "阿明",
+    "avatarColor": "#3b82f6",
+    "createdAt": "2026-04-01T08:00:00.000Z"
+  },
+  "spaces": [],
+  "activeSpaceSlug": "personal-aming-1a2b",
+  "token": "f0e1d2..."
+}
+```
 
-路径前缀均为 `/api/spaces/{slug}`。
+### 3.3 账号登录
 
-| 方法 | 路径后缀 | 权限 | 成功响应 |
-| --- | --- | --- | --- |
-| POST | `/places` | 成员 | 201 `{ place: PlaceDTO }` |
-| PATCH | `/places/{placeId}` | 成员 | 200 `{ ok: true }` |
-| DELETE | `/places/{placeId}` | 创建者或管理员 | 200 `{ ok: true }` |
-| POST | `/trips` | 成员 | 201 `{ id: string, slug: string }` |
-| PATCH | `/trips/{tripId}` | 成员 | 200 `{ ok: true }` |
-| DELETE | `/trips/{tripId}` | 创建者或管理员 | 200 `{ ok: true }` |
-| POST | `/routes/sync` | 成员 | 200 `{ fetched: number, failed: number }` |
+- **请求**：`POST /api/auth/login`
+- **请求头**：移动端建议携带 `X-Auth-Mode: bearer`
+- **请求体**：
 
-地点字段：
+```json
+{
+  "email": "aming@example.com",
+  "password": "password123"
+}
+```
 
-| 字段 | 创建必填 | 约束 | 创建缺省值 |
-| --- | --- | --- | --- |
-| `name` | 是 | trim 后 1–80 字符 | — |
-| `latitude` / `longitude` | 是 | `-90..90` / `-180..180` | — |
-| `kind` | 否 | string（内置：`spot`/`restaurant`/`cafe`/`hotel`/`station`/`airport`/`park`/`museum`/`shop`/`city`，允许自定义） | `"spot"` |
-| `province` / `city` / `district` | 否 | 各 ≤40 字符 | `""` |
-| `note` | 否 | ≤300 字符 | `""` |
-| `station` | 否 | `{ name, latitude, longitude } \| null` | `null` |
+- **响应 `200 OK`**：同注册响应（含 `user`、`spaces`、`activeSpaceSlug` 以及 Bearer 模式下的 `token`）。
 
-创建地点时若 `province` 与 `city` 均为空，服务端会尝试根据坐标补全行政区划（先匹配内置常见城市，再回退外部逆地理接口）；PATCH 不自动补全。
+### 3.4 退出登录
 
-旅程字段：
+- **请求**：`POST /api/auth/logout`
+- **鉴权**：可选（自动吊销当前 Cookie 或 Bearer Token 对应的服务端 Session 记录）
+- **响应 `200 OK`**：`{ "ok": true }`
 
-| 字段 | 创建必填 | 约束 | 创建缺省值 |
-| --- | --- | --- | --- |
-| `title` | 是 | trim 后 1–80 字符 | — |
-| `startDate` / `endDate` | 是 | `YYYY-MM-DD`，且 `endDate >= startDate` | — |
-| `description` | 否 | ≤500 字符 | `""` |
-| `color` | 否 | ≤20 字符或 `null` | `null` |
-| `straightLegs` | 否 | `{ from, to, mode: "plane" \| "ferry" \| "train" }[]` | `[]` |
-| `waypoints` | 否 | 地点 ID 数组（仅旅程暂无带地点记录时参与路线生成） | `[]` |
+## 4. 空间与协作管理接口 (`/api/spaces`)
 
-- `straightLegs` 与 `waypoints` 引用的地点 ID 必须属于当前空间，否则返回 `400`。
-- `PATCH /places/{placeId}` 与 `PATCH /trips/{tripId}` 严格只更新请求体中出现的字段，省略字段保持原值；允许置空的字段（`station`、`color`）传 `null` 清除。修改标题不改 `slug`。
-- `POST /routes/sync` 单次最多拉取 16 条缺失路线；地点/旅程/记录写操作也会通过 `waitUntil` 后台异步触发路线规划，之后刷新快照即可拿到更新后的 `segments`。
+以下接口均需登录态（`requireAuth`）。
 
-### 记录与账单
+### 4.1 获取用户所属空间列表
 
-路径前缀均为 `/api/spaces/{slug}`。
+- **请求**：`GET /api/spaces`
+- **响应 `200 OK`**：`{ "spaces": [ ...SpaceDTO ] }`
 
-| 方法 | 路径后缀 | 权限 | 成功响应 |
-| --- | --- | --- | --- |
-| POST | `/moments` | 成员 | 201 `{ id: string }` |
-| PATCH | `/moments/{momentId}` | 作者或管理员 | 200 `{ ok: true }` |
-| DELETE | `/moments/{momentId}` | 作者或管理员 | 200 `{ ok: true }` |
-| POST | `/bills` | 成员 | 201 `{ id: string }` |
-| DELETE | `/bills/{billId}` | 记账人或管理员 | 200 `{ ok: true }` |
+### 4.2 创建组织共享空间
 
-记录字段：
+- **请求**：`POST /api/spaces`
+- **请求体**：
 
-| 字段 | 创建必填 | 约束 | 创建缺省值 |
-| --- | --- | --- | --- |
-| `tripId` / `placeId` | 否 | 属于当前空间的 ID 或 `null` | `null` |
-| `kind` | 否 | `"moment"` \| `"checkin"` | `"moment"` |
-| `occurredAt` | 是 | 带时区偏移的 ISO 8601 字符串（校验长度 ≥10） | — |
-| `text` | 否 | ≤4000 字符 | `""` |
-| `cost` | 否 | `CostInfo \| null` | `null` |
-| `mediaIds` | 否 | 已上传媒体 ID 数组，顺序即展示顺序 | `[]` |
+```json
+{
+  "name": "一家人的旅途",
+  "slug": "family-trips",
+  "description": "全家出游足迹与相册",
+  "mapboxToken": "pk.eyJ1..."
+}
+```
 
-- `PATCH /moments/{momentId}` 只更新传入字段，省略字段保持原值（`tripId`、`placeId`、`cost` 传 `null` 清除）。
-- **`mediaIds` 绑定与删除规则**：
-  - 传入的 `mediaIds` 必须全部属于当前空间：创建时仅允许绑定未绑定记录的媒体（且需为本人上传或由管理员操作）；编辑时允许保留本记录已有媒体或新增未绑定媒体，禁止抢绑其他记录的媒体。
-  - 编辑时**不传 `mediaIds` 保留现有图片**；传入数组则视为完整保留列表，原记录中未列出的图片会从数据库和 R2 永久删除（传 `[]` 删除全部图片）。删除记录也会同步删除其图片。
-- `CostInfo`：`kind: "food" | "general"`（默认 `general`）、`items: string[]`（默认 `[]`）、`verdict?: "good" | "ok" | "bad"`、`amount?: number`（非负）、`currency: string`（1–8 字符，默认 `"CNY"`）、`people?: number`（正整数）。
+- `slug`、`description`、`mapboxToken` 均为可选；未传 `slug` 时服务端自动根据名称生成唯一标识。
+- **响应 `201 Created`**：`{ "space": SpaceDTO, "spaces": [ ...SpaceDTO ] }`
 
-账单字段（当前无 PATCH 接口）：
+### 4.3 预览邀请码信息
 
-| 字段 | 必填 | 约束 | 缺省值 |
-| --- | --- | --- | --- |
-| `tripId` / `momentId` | 否 | 属于当前空间的 ID 或 `null` | `null` |
-| `occurredAt` | 是 | ISO 8601 字符串（长度 ≥10） | — |
-| `kind` | 否 | `"expense"` \| `"refund"` | `"expense"` |
-| `amount` | 是 | 大于 0 的数值（货币主单位；退款也传正数） | — |
-| `currency` | 否 | 1–8 字符 | `"CNY"` |
-| `category` | 否 | 1–32 字符（内置：餐饮、交通、住宿、门票、购物、体验、其他；允许自定义） | `"其他"` |
-| `note` | 否 | ≤200 字符 | `""` |
+- **请求**：`GET /api/spaces/invite-info/:code`
+- **鉴权**：**无需登录**（供受邀用户在注册/登录前预览邀请归属空间）
+- **响应 `200 OK`**：
 
-**总花费汇总口径（三端统一）**：按币种分别汇总，总花费 = 独立账单净额（`expense` 加、`refund` 减）+ 记录附带 `moment.cost.amount`。
+```json
+{
+  "code": "AB12CD34",
+  "role": "member",
+  "spaceName": "一家人的旅途",
+  "spaceSlug": "family-trips",
+  "spaceDescription": "全家出游足迹与相册"
+}
+```
 
-### 媒体上传、读取与清理
+### 4.4 使用邀请码加入空间
 
-| 方法 | 路径 | 权限 | 成功响应 |
-| --- | --- | --- | --- |
-| POST | `/api/spaces/{slug}/media` | 成员 | 201 `{ media: MediaDTO }` |
-| GET | `/api/spaces/{slug}/media/{mediaId}` | 成员 | 200 图片二进制 |
-| DELETE | `/api/spaces/{slug}/media/{mediaId}` | 上传者或管理员 | 200 `{ ok: true }` |
+- **请求**：`POST /api/spaces/join`
+- **请求体**：`{ "code": "AB12CD34" }`
+- **响应 `200 OK`**：
 
-- 上传使用 `multipart/form-data`：
-  - `file`（必填）：主图，≤ `15 MB`，允许 MIME：`image/jpeg`、`image/png`、`image/webp`、`image/gif`、`image/avif`、`image/svg+xml`（不支持 HEIC/HEIF 和视频）。
-  - `thumb`（可选）：缩略图，≤ `2 MB`，允许同等 MIME；缺失、格式不支持或超限时自动回退使用主图。
-  - `width` / `height`（可选文本字段）：处理后的主图像素宽高。
-- 服务端原样保存上传字节，不做压缩、EXIF 清理或缩略图生成。上传成功后 `momentId` 为 `null`，需再通过创建/编辑记录的 `mediaIds` 绑定。
-- `GET .../media/{mediaId}` 附带 `?variant=thumb` 返回缩略图，返回头含真实 `Content-Type` 与 `Cache-Control: private, max-age=31536000, immutable`。**注意**：`seed-demo` 导入的示例图为 `image/svg+xml`。
-- `DELETE .../media/{mediaId}` 仅允许删除**尚未绑定任何记录**（`momentId === null`）的媒体，用于取消发布时清理刚上传的孤儿文件；已绑定媒体需通过 `PATCH /moments/{momentId}` 移除。
+```json
+{
+  "joined": true,
+  "alreadyMember": false,
+  "spaceSlug": "family-trips",
+  "spaces": []
+}
+```
 
-## 响应数据模型
+### 4.5 获取空间完整数据快照（核心读取接口）
 
-| 模型 | 字段 |
-| --- | --- |
-| `UserDTO` | `id`, `email`, `name`, `avatarColor`, `createdAt`: `string` |
-| `SpaceDTO` | `id`, `slug`, `name`, `description`, `createdAt`: `string`; `type: "personal" \| "organization"`; `role: "owner" \| "admin" \| "member"`; `memberCount: number`; `hasMapboxToken: boolean`; `mapboxToken?: string \| null` |
-| `SpaceMemberDTO` | `userId`, `name`, `email`, `avatarColor`, `joinedAt`: `string`; `role: "owner" \| "admin" \| "member"` |
-| `SpaceInviteDTO` | `id`, `code`, `createdAt`: `string`; `role: "admin" \| "member"`; `maxUses: number \| null`; `usedCount: number`; `expiresAt: string \| null` |
-| `PlaceDTO` | `id`, `spaceId`, `name`, `kind`, `province`, `city`, `district`, `note`, `createdBy`, `updatedAt`: `string`; `latitude`, `longitude`: `number`; `station: StationPoint \| null` |
-| `MediaDTO` | `id`, `url`, `thumbUrl`, `mimeType`: `string`; `momentId: string \| null`; `width`, `height`: `number \| null`; `sortOrder: number` |
-| `MomentDTO` | `id`, `spaceId`, `authorId`, `authorName`, `authorAvatarColor`, `occurredAt`, `dateKey`, `text`, `createdAt`, `updatedAt`: `string`; `tripId`, `placeId`: `string \| null`; `kind: "moment" \| "checkin"`; `cost: CostInfo \| null`; `media: MediaDTO[]` |
-| `BillDTO` | `id`, `spaceId`, `authorId`, `authorName`, `authorAvatarColor`, `occurredAt`, `dateKey`, `currency`, `category`, `note`: `string`; `tripId`, `momentId`: `string \| null`; `kind: "expense" \| "refund"`; `amount: number` |
-| `TripDTO` | `id`, `spaceId`, `slug`, `title`, `startDate`, `endDate`, `description`, `createdBy`: `string`; `color: string \| null`; `straightLegs: StraightLeg[]`; `waypoints`, `placeIds`, `momentIds`: `string[]`; `dayCount`, `photoCount`, `drivingKm`, `totalKm`: `number`; `segments: RouteSegment[]` |
-| `RouteSegment` | `fromPlaceId`, `toPlaceId`: `string`; `mode: "car" \| "train" \| "plane" \| "ferry"`; `straight: boolean`; `coordinates: [number, number][]`; `distanceKm`, `durationSec`: `number` |
+- **请求**：`GET /api/spaces/:slug/snapshot`
+- **权限**：当前空间成员（`owner` / `admin` / `member`）
+- **响应 `200 OK` (`SpaceSnapshotDTO`)**：一次性返回该空间的元数据、成员列表、全部地点、含路线轨迹段的旅程列表、带媒体与花费的时刻记录、独立账单、可用邀请码（仅管理员可见）以及生效的 Mapbox Token：
 
-### 日期、坐标与关联语义
+```json
+{
+  "space": {
+    "id": "spc_1",
+    "slug": "family-trips",
+    "name": "一家人的旅途",
+    "type": "organization",
+    "description": "全家出游足迹与相册",
+    "role": "owner",
+    "memberCount": 2,
+    "hasMapboxToken": true,
+    "createdAt": "2026-04-01T08:00:00.000Z"
+  },
+  "members": [
+    {
+      "userId": "usr_1",
+      "name": "阿明",
+      "email": "aming@example.com",
+      "avatarColor": "#3b82f6",
+      "role": "owner",
+      "joinedAt": "2026-04-01T08:00:00.000Z"
+    }
+  ],
+  "places": [],
+  "trips": [],
+  "moments": [],
+  "bills": [],
+  "invites": [],
+  "effectiveMapboxToken": "pk.eyJ1..."
+}
+```
 
-- **日期**：`startDate` / `endDate` / `dateKey` 为 `YYYY-MM-DD` 日历日期，不做时区换算。`occurredAt` 按带偏移的 ISO 8601 发送（如 `2026-11-21T14:30:00+08:00`），服务端原样存储并取前 10 位作 `dateKey`。`createdAt` / `updatedAt` / `joinedAt` / `expiresAt` 为 UTC ISO 字符串（带 `Z`）。
-- **坐标**：全链路 **WGS-84**。对象字段区分 `latitude`/`longitude`；`RouteSegment.coordinates` 为 GeoJSON 顺序 `[longitude, latitude]`。距离单位 `km`，时长单位秒。未显式指定 `straightLegs` 且直线距离 > 1100 km 的路段自动按 `plane` 处理。`straight: true` 可能是飞机/轮渡大圆弧，也可能是尚未拉取真实路线的自驾/铁路回退折线。
-- **旅程归属**：以服务端 `TripDTO.momentIds` 为准——显式填了 `tripId` 的记录只归属该旅程，`tripId` 为 `null` 的记录按 `dateKey` 落入日期区间归属（日期重叠时可能同时属于多个旅程）。
-- **级联删除**：删旅程置空关联记录与账单的 `tripId`；删地点置空关联记录的 `placeId`；删记录同步删媒体并置空关联账单的 `momentId`。
+### 4.6 更新空间信息与 Mapbox Token
 
-## Web 专用接口
+- **请求**：`PATCH /api/spaces/:slug`
+- **权限**：空间 `owner` 或 `admin`
+- **请求体**：
 
-以下接口供现有 Web 端使用，原生端直接用快照 DTO 渲染，不依赖它们：
+```json
+{
+  "name": "一家人的旅途",
+  "description": "更新后的空间简介",
+  "mapboxToken": "pk.eyJ1..."
+}
+```
 
-- `GET /api/spaces/{slug}/fragments/place/{placeId}`（HTML）
-- `GET /api/spaces/{slug}/fragments/trip/{tripId}`（HTML）
-- `GET /api/spaces/{slug}/fragments/moments/{year}`（HTML）
-- `GET /api/spaces/{slug}/trips/{tripId}/data.json`（Web 旅程播放器专用结构，非 `TripDTO`）
+- `mapboxToken` 传 `null` 或 `""` 可清除空间自定义 Token，回退至服务端环境变量 `MAPBOX_TOKEN`。
+- **响应 `200 OK`**：`{ "ok": true }`
 
-## 兼容性约定
+### 4.7 创建与撤销空间邀请码
 
-- 仅做向后兼容演进：可新增可选请求字段或响应字段，不直接重命名/删除既有字段或改变字段语义；破坏性变更需新增路径或显式版本前缀。
-- 客户端需忽略未知 JSON 字段；对未来可能新增的枚举值保留安全兜底分支，不因解码失败崩溃。
+- **创建邀请码**：`POST /api/spaces/:slug/invites`（需 `owner` / `admin`）
+  - 请求体：`{ "role": "member", "expiresInDays": 30, "maxUses": 10 }`
+  - 响应 `201 Created`：`{ "invite": SpaceInviteDTO }`
+- **撤销邀请码**：`DELETE /api/spaces/:slug/invites/:inviteId`（需 `owner` / `admin`）
+  - 响应 `200 OK`：`{ "ok": true }`
+
+### 4.8 移除空间成员
+
+- **请求**：`DELETE /api/spaces/:slug/members/:userId`
+- **权限**：空间 `owner` 或 `admin`（不可移除 `owner`）
+- **响应 `200 OK`**：`{ "ok": true }`
+
+### 4.9 一键导入演示旅程数据
+
+- **请求**：`POST /api/spaces/:slug/seed-demo`
+- **权限**：空间任意成员
+- **说明**：向当前空间导入示例地点、跨城旅程、内置 SVG 风景照与美食/花费记录，并在后台异步触发道路/铁路轨迹计算。
+- **响应 `201 Created`**：`{ "ok": true, "seeded": true, "trips": 2, "places": 6, "moments": 6 }`
+
+## 5. 旅行内容管理接口 (`/api/spaces/:slug/...`)
+
+以下接口均要求当前用户为 `:slug` 空间成员。编辑与删除操作遵循：**记录创建者本人**或**空间管理员 (`owner` / `admin`)** 可操作。
+
+### 5.1 地点 (`Places`)
+
+- **新增地点**：`POST /api/spaces/:slug/places`
+  - 服务端会自动根据经纬度匹配中国省/市/区县（若请求未显式指定 `province` / `city` / `district`）。
+  - 请求体：
+
+    ```json
+    {
+      "name": "西湖断桥",
+      "alias": "断桥残雪",
+      "latitude": 30.2592,
+      "longitude": 120.1514,
+      "kind": "spot",
+      "province": "浙江省",
+      "city": "杭州市",
+      "district": "西湖区",
+      "note": "清晨漫步",
+      "station": {
+        "name": "杭州东站",
+        "latitude": 30.2908,
+        "longitude": 120.2131
+      }
+    }
+    ```
+
+  - `kind` 可选值：`spot` | `restaurant` | `cafe` | `hotel` | `station` | `airport` | `park` | `museum` | `shop` | `city`。
+  - 响应 `201 Created`：`{ "place": PlaceDTO }`
+
+- **修改地点**：`PATCH /api/spaces/:slug/places/:placeId`
+  - 请求体：`PlaceInput` 的任意子集字段（`station` 可传 `null` 清除）。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+- **删除地点**：`DELETE /api/spaces/:slug/places/:placeId`
+  - 自动将该地点下关联记录的 `placeId` 置空，并同步清理旅程中的 `waypoints` 与 `straightLegs`。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+### 5.2 旅程 (`Trips`) 与路线规划
+
+- **创建旅程**：`POST /api/spaces/:slug/trips`
+  - 请求体：
+
+    ```json
+    {
+      "title": "江南春游",
+      "startDate": "2026-04-10",
+      "endDate": "2026-04-12",
+      "description": "三天两晚杭州苏州行",
+      "color": "#3b82f6",
+      "waypoints": ["plc_1", "plc_2"],
+      "straightLegs": [
+        { "from": "plc_1", "to": "plc_2", "mode": "train" }
+      ],
+      "routeStops": [
+        { "placeId": "plc_1", "nextMode": "train" },
+        {
+          "newPlace": {
+            "name": "平江路",
+            "latitude": 31.3189,
+            "longitude": 120.6319,
+            "kind": "spot"
+          },
+          "nextMode": "car"
+        }
+      ]
+    }
+    ```
+
+  - 说明：支持直接传入有序站点数组 `routeStops`（可混合已有 `placeId` 与内联新建地点 `newPlace`，并指定下一段交通方式 `car` / `train` / `plane` / `ferry`），服务端会自动创建新地点并组装 `waypoints` 与 `straightLegs`。
+  - 响应 `201 Created`：`{ "id": "trp_...", "slug": "2026-04-..." }`
+
+- **修改旅程**：`PATCH /api/spaces/:slug/trips/:tripId`
+  - 请求体：同创建旅程的任意字段子集（同样支持 `routeStops`）。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+- **删除旅程**：`DELETE /api/spaces/:slug/trips/:tripId`
+  - 删除旅程本身，关联记录与账单的 `tripId` 自动置为 `null`（不会误删照片或时刻记录）。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+- **手动触发路线轨迹同步**：`POST /api/spaces/:slug/routes/sync`
+  - 主动为当前空间内尚未缓存道路/铁路几何轨迹的路段请求 Valhalla / OpenRailRouting 并写入 D1 `routes` 表。
+  - 响应 `200 OK`：`{ "fetched": 3, "failed": 0 }`
+
+### 5.3 时刻记录 (`Moments`)
+
+- **创建记录**：`POST /api/spaces/:slug/moments`
+  - 请求体：
+
+    ```json
+    {
+      "tripId": "trp_1",
+      "placeId": "plc_1",
+      "kind": "moment",
+      "occurredAt": "2026-04-10T12:30:00+08:00",
+      "text": "西湖边的桂花藕粉与龙井虾仁",
+      "mediaIds": ["med_1", "med_2"],
+      "cost": {
+        "kind": "food",
+        "items": ["桂花藕粉", "龙井虾仁"],
+        "verdict": "good",
+        "amount": 268,
+        "currency": "CNY",
+        "people": 2
+      },
+      "newPlace": {
+        "name": "楼外楼",
+        "latitude": 30.2531,
+        "longitude": 120.1419,
+        "kind": "restaurant"
+      }
+    }
+    ```
+
+  - 说明：
+    - 若未传 `placeId` 但传入了 `newPlace`，服务端自动先创建地点再绑定到该记录。
+    - `mediaIds` 为预先通过 `POST /api/spaces/:slug/media` 上传获得的媒体 ID 列表。
+    - `cost.verdict` 取值：`"good"`（招牌/好吃）、`"ok"`（家常/还行）、`"bad"`（避雷），会直接汇入年度回顾的美食菜单。
+  - 响应 `201 Created`：`{ "id": "mom_..." }`
+
+- **修改记录**：`PATCH /api/spaces/:slug/moments/:momentId`
+  - 请求体：支持更新 `tripId`、`placeId`、`newPlace`、`kind`、`occurredAt`、`text`、`cost`（传 `null` 清除花费）以及 `mediaIds`（支持重排或移除已绑定图片；被移除的图片会同步从 R2 与 D1 清理）。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+- **删除记录**：`DELETE /api/spaces/:slug/moments/:momentId`
+  - 自动清理该记录关联的 R2 媒体文件与数据库记录。
+  - 响应 `200 OK`：`{ "ok": true }`
+
+### 5.4 独立账单 (`Bills`)
+
+- **创建账单**：`POST /api/spaces/:slug/bills`
+  - 请求体：
+
+    ```json
+    {
+      "tripId": "trp_1",
+      "momentId": null,
+      "occurredAt": "2026-04-10T09:00:00+08:00",
+      "kind": "expense",
+      "amount": 350,
+      "currency": "CNY",
+      "category": "交通",
+      "note": "高铁二等座"
+    }
+    ```
+
+  - `kind` 可选值：`"expense"`（普通花销）| `"charge"`（电车补能/加油）。
+  - 响应 `201 Created`：`{ "id": "bil_..." }`
+
+- **删除账单**：`DELETE /api/spaces/:slug/bills/:billId`
+  - 响应 `200 OK`：`{ "ok": true }`
+
+### 5.5 私有媒体上传与鉴权读取 (`Media`)
+
+- **上传图片**：`POST /api/spaces/:slug/media`
+  - `Content-Type`：`multipart/form-data`
+  - 表单字段：
+    - `file`（必填）：主图文件（支持 `image/jpeg`、`image/png`、`image/webp`、`image/gif`、`image/avif`、`image/svg+xml`，上限 15 MB）
+    - `thumb`（可选）：客户端预生成的方形缩略图文件
+    - `width`（可选）：图片像素宽度（默认 `1600`）
+    - `height`（可选）：图片像素高度（默认 `1200`）
+    - `takenAt`（可选）：EXIF 拍摄时间 ISO 字符串
+    - `latitude` / `longitude`（可选）：EXIF 拍摄坐标（仅用于创建时刻时的地点匹配，R2 中的图片文件本身已在客户端剥离 EXIF）
+  - 响应 `201 Created` (`MediaDTO`)：
+
+    ```json
+    {
+      "id": "med_abc123",
+      "momentId": null,
+      "url": "/api/spaces/family-trips/media/med_abc123/file",
+      "thumbUrl": "/api/spaces/family-trips/media/med_abc123/thumb",
+      "width": 2048,
+      "height": 1536,
+      "mimeType": "image/webp"
+    }
+    ```
+
+- **读取受保护图片**：`GET /api/spaces/:slug/media/:mediaId/:variant`
+  - `:variant` 取值：`file`（原图/高清图）或 `thumb`（缩略图）。
+  - **鉴权要求**：必须携带有效 Cookie 或 `Authorization: Bearer <token>`，且当前用户必须是 `:slug` 空间成员。
+  - 响应头包含 `Cache-Control: private, max-age=31536000, immutable` 与 `X-Content-Type-Options: nosniff`。
+
+- **删除未绑定的草稿图片**：`DELETE /api/spaces/:slug/media/:mediaId`
+  - 仅用于用户在编辑器中上传后尚未保存记录即移除图片的场景。
+
+## 6. 头像代理与平台集成接口
+
+### 6.1 QQ 邮箱头像同源隐私代理
+
+- **请求**：`GET /api/avatar/qq/:qq`
+- **鉴权**：必须登录（`requireAuth`）
+- **参数要求**：`:qq` 必须为 5–11 位纯数字且首位不为 `0`（可使用 `src/shared/avatar.ts` 中的 `extractQQNumber(email)` 或 `getQQAvatarProxyPath(email)` 生成）。
+- **说明**：由 Worker 服务端代拉取 `q1.qlogo.cn` 高清头像并通过 Cloudflare Cache API 缓存 7 天（`Cache-Control: private, max-age=604800`），避免客户端直接向第三方泄露访客 IP，并确保 HTML Canvas / iOS `ImageRenderer` 导出长图与截图时不触发跨域污染。
+
+### 6.2 iOS Universal Links 关联域名配置
+
+- **请求**：`GET /.well-known/apple-app-site-association`
+- **鉴权**：公开访问
+- **说明**：返回 Apple `applinks` 配置（匹配 `/invite/*` 路径）。当 Worker 配置了 `APPLE_APP_ID` 或 `APPLE_TEAM_ID` 环境变量时自动注入对应的 App ID。
+
+### 6.3 Web 地图抽屉 HTML 片段接口 (`/api/spaces/:slug/fragments/...`)
+
+供 Web 端 `TripMapHost`（内置 `trip-map` 引擎）按需加载侧边抽屉 HTML 片段：
+
+- `GET /api/spaces/:slug/fragments/trips/:tripSlug`
+- `GET /api/spaces/:slug/fragments/places/:placeId`
+- `GET /api/spaces/:slug/fragments/moments`
+
+（原生移动端无需调用 `fragments` 接口，直接基于 `/api/spaces/:slug/snapshot` 返回的强类型 JSON 渲染原生视图。）

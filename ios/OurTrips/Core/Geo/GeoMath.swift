@@ -40,7 +40,8 @@ enum GeoMath {
             return CLLocationCoordinate2D(latitude: pair[1], longitude: pair[0])
         }
         if segment.straight && (segment.mode == .plane || segment.mode == .ferry),
-           let first = raw.first, let last = raw.last, raw.count == 2 {
+            let first = raw.first, let last = raw.last, raw.count == 2
+        {
             return greatCircleArc(from: first, to: last)
         }
         return raw
@@ -73,9 +74,10 @@ enum GeoMath {
         let sign = timePart[signIdx] == "-" ? -1 : 1
         let offsetDigits = timePart[timePart.index(after: signIdx)...].replacingOccurrences(of: ":", with: "")
         guard offsetDigits.count == 4,
-              let hours = Int(offsetDigits.prefix(2)),
-              let minutes = Int(offsetDigits.suffix(2)),
-              hours <= 14, minutes < 60 else {
+            let hours = Int(offsetDigits.prefix(2)),
+            let minutes = Int(offsetDigits.suffix(2)),
+            hours <= 14, minutes < 60
+        else {
             return nil
         }
         return TimeZone(secondsFromGMT: sign * (hours * 3600 + minutes * 60))
@@ -136,7 +138,9 @@ enum GeoMath {
         return String(afterT.prefix(5))
     }
 
-    static let englishShortMonths = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    static let englishShortMonths = [
+        "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
 
     static var weekdayColumnHeaders: [String] {
         AppLocale.isChinese
@@ -218,7 +222,8 @@ enum GeoMath {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = gmt
         let weekday = cal.component(.weekday, from: date)
-        let labels = AppLocale.isChinese
+        let labels =
+            AppLocale.isChinese
             ? ["", "周日", "周一", "周二", "周三", "周四", "周五", "周六"]
             : ["", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
         return (1...7).contains(weekday) ? labels[weekday] : ""
@@ -272,7 +277,8 @@ enum GeoMath {
                 map[cur, default: 0] += amt
             }
         }
-        return map
+        return
+            map
             .map { (currency: $0.key, total: $0.value) }
             .sorted { lhs, rhs in
                 if lhs.currency == "CNY", rhs.currency != "CNY", lhs.total > 0 { return true }
@@ -334,7 +340,8 @@ enum GeoMath {
     static func tripDayNumber(dateKey: String, startDate: String) -> Int {
         let gmt = TimeZone(secondsFromGMT: 0)!
         guard let start = parseDateKey(startDate, in: gmt),
-              let current = parseDateKey(dateKey, in: gmt) else {
+            let current = parseDateKey(dateKey, in: gmt)
+        else {
             return 1
         }
         let days = Int((current.timeIntervalSince(start) / 86_400.0).rounded()) + 1
@@ -343,7 +350,8 @@ enum GeoMath {
 
     /// Strips parenthetical branch suffixes for compact map labels, matching Web `getShortPlaceName`.
     static func shortPlaceName(_ name: String) -> String {
-        let stripped = name
+        let stripped =
+            name
             .replacingOccurrences(of: "[（(][^（）()]*[）)]", with: " ", options: .regularExpression)
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)

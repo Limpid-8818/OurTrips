@@ -37,8 +37,9 @@ struct TripVideoExportSheet: View {
 
     private var isMapDark: Bool {
         guard let token = appState.snapshot?.effectiveMapboxToken.trimmingCharacters(in: .whitespacesAndNewlines),
-              !token.isEmpty,
-              MapboxTravelMapView.isSDKLinked else {
+            !token.isEmpty,
+            MapboxTravelMapView.isSDKLinked
+        else {
             return colorScheme == .dark
         }
         return appState.mapSettings.isMapDark(systemDark: colorScheme == .dark)
@@ -191,15 +192,17 @@ struct TripVideoExportSheet: View {
         .otCard(padding: 14, cornerRadius: 20)
 
         // 3D Flyover Camera Toggle (aligned with Web playback & live iOS Flyover)
-        Toggle(isOn: Binding(
-            get: { config.flyover },
-            set: { next in
-                withAnimation(.easeOut(duration: 0.2)) {
-                    config.flyover = next
-                    config.saveDefaults()
+        Toggle(
+            isOn: Binding(
+                get: { config.flyover },
+                set: { next in
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        config.flyover = next
+                        config.saveDefaults()
+                    }
                 }
-            }
-        )) {
+            )
+        ) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Image(systemName: "paperplane.fill")
@@ -220,15 +223,17 @@ struct TripVideoExportSheet: View {
 
         // Short-Video Safe Area Toggle (Portrait only, aligned with Web)
         if config.aspectRatio == .portrait {
-            Toggle(isOn: Binding(
-                get: { config.respectsSafeArea },
-                set: { next in
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        config.respectsSafeArea = next
-                        config.saveDefaults()
+            Toggle(
+                isOn: Binding(
+                    get: { config.respectsSafeArea },
+                    set: { next in
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            config.respectsSafeArea = next
+                            config.saveDefaults()
+                        }
                     }
-                }
-            )) {
+                )
+            ) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("预留短视频安全区")
                         .font(.subheadline.weight(.medium))
@@ -259,13 +264,16 @@ struct TripVideoExportSheet: View {
                     }
                 }
 
-                Picker("节奏倍速", selection: Binding(
-                    get: { config.speed },
-                    set: { next in
-                        config.speed = next
-                        config.saveDefaults()
-                    }
-                )) {
+                Picker(
+                    "节奏倍速",
+                    selection: Binding(
+                        get: { config.speed },
+                        set: { next in
+                            config.speed = next
+                            config.saveDefaults()
+                        }
+                    )
+                ) {
                     Text("1× 标准").tag(1.0)
                     Text("1.5× 紧凑").tag(1.5)
                     Text("2× 快节奏").tag(2.0)
@@ -338,7 +346,8 @@ struct TripVideoExportSheet: View {
                         control1: CGPoint(x: sz.width * 0.38, y: sz.height * 0.18),
                         control2: CGPoint(x: sz.width * 0.56, y: sz.height * 0.44)
                     )
-                    context.stroke(path, with: .color(tripAccent.opacity(0.3)), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+                    context.stroke(
+                        path, with: .color(tripAccent.opacity(0.3)), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
 
                     var drawn = Path()
                     drawn.move(to: CGPoint(x: sz.width * 0.16, y: sz.height * 0.34))
@@ -376,9 +385,12 @@ struct TripVideoExportSheet: View {
                     if config.aspectRatio == .portrait {
                         VStack(alignment: .leading, spacing: 4) {
                             if let cover = previewPlan?.covers.first {
-                                AuthenticatedImageView(path: cover.thumbUrl, mimeTypeHint: cover.mimeType, contentMode: .fill, showsPlaceholderChrome: false)
-                                    .frame(height: 68)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                AuthenticatedImageView(
+                                    path: cover.thumbUrl, mimeTypeHint: cover.mimeType, contentMode: .fill,
+                                    showsPlaceholderChrome: false
+                                )
+                                .frame(height: 68)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
                             Text(trip.title)
                                 .font(.system(size: 9, weight: .bold))
@@ -387,16 +399,21 @@ struct TripVideoExportSheet: View {
                         }
                         .padding(6)
                         .background(cardBg, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(border, lineWidth: 0.6))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(border, lineWidth: 0.6)
+                        )
                         .rotationEffect(.degrees(-1.5))
                     } else {
                         HStack(alignment: .bottom) {
                             Spacer()
                             VStack(alignment: .leading, spacing: 3) {
                                 if let cover = previewPlan?.covers.first {
-                                    AuthenticatedImageView(path: cover.thumbUrl, mimeTypeHint: cover.mimeType, contentMode: .fill, showsPlaceholderChrome: false)
-                                        .frame(width: 84, height: 52)
-                                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                    AuthenticatedImageView(
+                                        path: cover.thumbUrl, mimeTypeHint: cover.mimeType, contentMode: .fill,
+                                        showsPlaceholderChrome: false
+                                    )
+                                    .frame(width: 84, height: 52)
+                                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                 }
                                 Text(trip.title)
                                     .font(.system(size: 8.5, weight: .bold))
@@ -406,7 +423,10 @@ struct TripVideoExportSheet: View {
                             .padding(5)
                             .frame(width: 94)
                             .background(cardBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(border, lineWidth: 0.6))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
+                                    border, lineWidth: 0.6)
+                            )
                             .rotationEffect(.degrees(1.5))
                         }
                     }
@@ -636,8 +656,11 @@ struct TripVideoExportSheet: View {
                             copiedChapters = true
                             appState.showToast(String(localized: "已复制视频章节目录"))
                         } label: {
-                            Label(copiedChapters ? String(localized: "已复制") : String(localized: "复制章节"), systemImage: copiedChapters ? "checkmark" : "doc.on.doc")
-                                .font(.caption.weight(.semibold))
+                            Label(
+                                copiedChapters ? String(localized: "已复制") : String(localized: "复制章节"),
+                                systemImage: copiedChapters ? "checkmark" : "doc.on.doc"
+                            )
+                            .font(.caption.weight(.semibold))
                         }
                         .buttonStyle(OTSecondaryButtonStyle(shape: .capsule, height: 28, horizontalPadding: 10))
                         .fixedSize(horizontal: true, vertical: false)
@@ -692,7 +715,8 @@ struct TripVideoExportSheet: View {
         savedToPhotos = false
         copiedChapters = false
         isExporting = true
-        progress = TripVideoExportProgress(phase: .preparingMedia(loaded: 0, total: 0), fraction: 0.02, previewImage: nil)
+        progress = TripVideoExportProgress(
+            phase: .preparingMedia(loaded: 0, total: 0), fraction: 0.02, previewImage: nil)
 
         // Compute fog weights matching MapTabView
         var momentCountsByPlace: [String: Int] = [:]
@@ -700,7 +724,10 @@ struct TripVideoExportSheet: View {
             if let pid = m.placeId { momentCountsByPlace[pid, default: 0] += 1 }
         }
         let weighted = snapshot.places.map { place in
-            (CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude), max(1, momentCountsByPlace[place.id] ?? 0))
+            (
+                CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude),
+                max(1, momentCountsByPlace[place.id] ?? 0)
+            )
         }
         let fog = CityRegionsStore.shared.computeFogOfWar(weightedCoordinates: weighted)
 

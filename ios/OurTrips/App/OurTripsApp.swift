@@ -39,9 +39,9 @@ private struct RootContainerView: View {
 
     private var isUITesting: Bool {
         #if DEBUG
-        UITestSupport.isEnabled
+            UITestSupport.isEnabled
         #else
-        false
+            false
         #endif
     }
 

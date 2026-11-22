@@ -1,19 +1,19 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { type CSSProperties, useEffect, useState } from "react";
 import {
   getQQAvatarProxyPath,
   isAvatarUrlFailed,
   isAvatarUrlLoaded,
   markAvatarUrlFailed,
   markAvatarUrlLoaded,
-} from '../lib/avatar.ts'
+} from "../lib/avatar.ts";
 
 interface UserAvatarProps {
-  name: string
-  color: string
-  email?: string | null
-  className?: string
-  style?: CSSProperties
-  uppercase?: boolean
+  name: string;
+  color: string;
+  email?: string | null;
+  className?: string;
+  style?: CSSProperties;
+  uppercase?: boolean;
 }
 
 /**
@@ -24,21 +24,25 @@ export function UserAvatar({
   name,
   color,
   email,
-  className = 'author-dot',
+  className = "author-dot",
   style,
   uppercase = false,
 }: UserAvatarProps) {
-  const avatarUrl = getQQAvatarProxyPath(email)
-  const initialChar = (name.trim().slice(0, 1) || '?')
-  const initial = uppercase ? initialChar.toUpperCase() : initialChar
+  const avatarUrl = getQQAvatarProxyPath(email);
+  const initialChar = name.trim().slice(0, 1) || "?";
+  const initial = uppercase ? initialChar.toUpperCase() : initialChar;
 
-  const [loaded, setLoaded] = useState<boolean>(() => Boolean(avatarUrl && isAvatarUrlLoaded(avatarUrl)))
-  const [failed, setFailed] = useState<boolean>(() => Boolean(avatarUrl && isAvatarUrlFailed(avatarUrl)))
+  const [loaded, setLoaded] = useState<boolean>(() =>
+    Boolean(avatarUrl && isAvatarUrlLoaded(avatarUrl)),
+  );
+  const [failed, setFailed] = useState<boolean>(() =>
+    Boolean(avatarUrl && isAvatarUrlFailed(avatarUrl)),
+  );
 
   useEffect(() => {
-    setLoaded(Boolean(avatarUrl && isAvatarUrlLoaded(avatarUrl)))
-    setFailed(Boolean(avatarUrl && isAvatarUrlFailed(avatarUrl)))
-  }, [avatarUrl])
+    setLoaded(Boolean(avatarUrl && isAvatarUrlLoaded(avatarUrl)));
+    setFailed(Boolean(avatarUrl && isAvatarUrlFailed(avatarUrl)));
+  }, [avatarUrl]);
 
   return (
     <span
@@ -58,15 +62,15 @@ export function UserAvatar({
           className="author-dot__img"
           style={{ opacity: loaded ? 1 : 0 }}
           onLoad={() => {
-            markAvatarUrlLoaded(avatarUrl)
-            setLoaded(true)
+            markAvatarUrlLoaded(avatarUrl);
+            setLoaded(true);
           }}
           onError={() => {
-            markAvatarUrlFailed(avatarUrl)
-            setFailed(true)
+            markAvatarUrlFailed(avatarUrl);
+            setFailed(true);
           }}
         />
       )}
     </span>
-  )
+  );
 }

@@ -1,8 +1,6 @@
-/* A trip's days as a conversation (TripChat.astro, MomentBubble.astro), as the app's trip
-   draws them (MomentFeed with chat, its Chat.kt): the date in a capsule, Moments and
-   check-ins as bubbles on the fill from the right, the bills between them in an outlined
-   bubble from the left. The sidebar comes in a partial page, which carries no styles of
-   its own, so the map page imports these. */
+/* A trip's days as a conversation: the date in a capsule, Moments and check-ins as
+   bubbles on the fill from the right, and bills between them in an outlined bubble
+   from the left. */
 
 .trip-chat {
   /* The app's fill, the date capsule's and a Moment bubble's: the site's hover grey. */
@@ -293,7 +291,7 @@
   font-size: 0.875rem;
   line-height: 1.25rem;
 
-  & > [class^='i-lucide-'] {
+  & > [class^="i-lucide-"] {
     flex-shrink: 0;
     color: var(--color-tx-2);
     font-size: 1rem;
@@ -371,7 +369,7 @@
   line-height: 1.375rem;
   text-decoration: none;
 
-  & > [class^='i-lucide-'] {
+  & > [class^="i-lucide-"] {
     flex-shrink: 0;
     color: var(--color-tx-2);
     font-size: 1rem;

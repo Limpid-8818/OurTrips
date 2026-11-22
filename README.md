@@ -1,76 +1,163 @@
 # OurTrips
 
-多人私密共享旅行地图与记录平台，支持个人空间与多组织协同编辑，涵盖 3D 交互地图、旅程回放与录屏、美食花销记录、日历视图与年度/人生回顾，可一键部署至 Cloudflare Workers（Static Assets + D1 + R2）。
+**多人私密共享旅行地图与记录平台**，基于 **Cloudflare Workers + D1 (SQLite) + R2 + React 19** 构建，并提供 **iOS 26 原生 SwiftUI 客户端**。
 
-## 核心功能
+所有空间数据、旅行轨迹、照片与账单均受登录态与空间成员权限保护，未登录用户无法访问任何内容或媒体文件。
 
-- **多空间私密协作**
-  - 全站登录校验，支持个人空间与多个组织空间（家庭、情侣、同行好友等）自由切换。
-  - 组织管理员可生成邀请链接（`/invite/<CODE>`）邀请成员加入。
-  - 所有媒体文件存储于私有 R2 存储桶，经 Worker 校验空间成员身份后流式返回。
-- **旅行地图与旅程剧场**
-  - **Mapbox GL JS 3D/2D 地图**：支持标准/淡雅/单色/经典风格、地球仪/平面投影、自动/按时间/昼夜光影切换、3D 建筑/道路/POI/交通/地标图层开关、本地 CJK 字体 Worker、照片相框与分类图标聚合、地点搜索、快捷键面板与地图截图。
-  - **城市级迷雾（Fog of War）**：内置 `public/map/cities.json`（370 个中国地级市简化 WGS-84 边界与 1,453 个海外世界网格，可通过 `node scripts/generate-city-boundaries.mjs` 重新生成），根据已点亮地点实时渲染 24 级渐变迷雾。
-  - **滚动同步聊天流与演示剧场**：旅程详情采用气泡式时间线展示多人图文、美食评分（好吃/还行/踩雷、值/不值）与账单汇总，支持滚动同步路线进度、全屏演示剧场与视频录制。
-  - **免 Token 矢量预览模式**：未配置 Mapbox Token 时自动进入交互式矢量足迹预览模式，支持缩放拖拽、地点抽屉、迷雾预览、点选坐标与旅程动画回放。
-  - **自动路线规划**：支持 FOSSGIS Valhalla（自驾）与 OpenRailRouting（铁路）自动路径规划并缓存至 D1，长途航线与轮渡以大圆虚线绘制。
-- **照片上传与隐私保护**
-  - 支持多图拖拽上传，自动解析 EXIF 拍摄时间与 GPS 坐标以辅助定位，同时压缩生成缩略图并剥离上传图片中的 GPS 敏感元数据。
-- **日历与年度/人生回顾**
-  - **日历**：桌面端圆角照片网格（含第 6 行折叠展开、中国法定节假日/调休角标与侧边日抽屉）；移动端自动切换为月份时间流（Agenda）。
-  - **年度 / 人生回顾**：照片拼贴镂空大年份标题、365 天每日方格墙、中国地级市 SVG 足迹地图与常去城市排行双向联动高亮、路线轮廓旅程卡、招牌/家常/避雷美食菜单、组织成员贡献统计与一键导出分享长图。
+## 核心能力
 
-## 项目结构与接口
+### 1. 多空间体系（个人空间 + 组织共享空间）
 
-Web 与后端保留在同一仓库、同一个 Cloudflare Worker 部署中，按目录划分职责：
+- **注册即用**：每位用户注册后自动拥有独立的**个人旅行空间**。
+- **组织/家庭/情侣空间**：可随时创建多人组织空间，生成带角色（管理员/成员）、有效期与使用次数限制的**8 位邀请码或邀请链接**（支持 Web 链接、iOS Universal Links 与 `ourtrips://invite/{CODE}` Deep Link），同行伙伴一键加入共同记录。
+- **空间级数据隔离**：所有地点、旅程、时刻记录、照片与账单严格按 `space_id` 隔离，左上角下拉即可在个人空间与多个组织空间之间无缝切换。
 
-- `src/client/`：React Web 页面、交互和浏览器端处理。
-- `src/worker/`：Hono API、登录鉴权、业务逻辑与 D1/R2 访问。
-- `src/shared/`：Web 与 Worker 共用的数据类型、输入校验和公共计算。
-- `src/vendor/`：Web 地图、播放器等实现。
+### 2. 旅行地图、城市迷雾与逐站回放
 
-后续 iOS、Android 原生客户端通过同一组 API 接入，共用现有账号、空间与数据。
+- **双地图引擎**：
+  - 配置 Mapbox Access Token 后启用 **Mapbox GL JS v3**（Web）或 **Mapbox Maps SDK v11**（iOS）全屏矢量 3D 地图（支持平面/地球投影、昼夜光照切换、路线开关与城市迷雾开关）。
+  - 未配置 Token 时自动切换至内置的**离线中国省市边界矢量足迹模式**，开箱即用。
+- **照片画框锚点与多点聚合**：地图锚点直接展示地点首张照片缩略图、年份圆点与照片计数，缩放时自动平滑聚合。
+- **多交通方式路线**：
+  - **自驾 (`car`)**：自动调用 Valhalla 开源路由引擎计算真实道路轨迹并持久化缓存至 D1 `routes` 表。
+  - **火车/高铁 (`train`)**：调用 OpenRailRouting 计算铁路轨迹。
+  - **飞机 (`plane`) / 轮渡 (`ferry`)**：自动生成大圆航线弧线。
+- **旅程对话流与回放（Trip Player）**：
+  - 旅程抽屉采用时间轴对话气泡布局，展示每日照片、文字、美食评价、费用账单及记录人彩色标识（QQ 邮箱账号自动通过同源隐私代理加载高清头像）。
+  - 支持**沉浸式逐站回放**：镜头沿真实路线平滑推进，逐站展示当站照片与同行记录；iOS 端额外支持拍立得沉浸放映模式与原生 MP4 回放视频导出。
 
-- [API 协议](./docs/api.md)：现有接口、请求与响应字段、权限、日期及媒体处理规则。
-- [原生移动端接入约定](./docs/mobile-integration.md)：代码边界、Bearer Token 认证、Mapbox SDK 与图片处理方案，以及 V1 范围。
+### 3. 照片 EXIF 自动解析与隐私脱敏上传
 
-## 本地开发
+- **自动提取拍摄地与时间**：选图后在客户端直接解析 EXIF GPS 坐标与原始拍摄时间，自动回填新地点经纬度与记录日期。
+- **自动匹配行政区划**：后端内置中国地级市边界 GeoJSON，新增坐标自动识别所属省/市/区县。
+- **隐私脱敏与双规格存储**：客户端通过 Canvas 重新编码为最高 `2048px` 高清图与 `480px` 方形缩略图（自动剥离原始 EXIF GPS 敏感元数据），并上传至私有 R2 存储桶，仅空间成员可通过鉴权接口查看。
 
-```sh
+### 4. 日历视图与年度/人生回顾
+
+- **日历视图 (`Calendar`)**：按月浏览每日封面照片与记录数，支持桌面月历网格与移动端时间轴列表，点击任意日期打开当日详情抽屉。
+- **年度与人生回顾 (`Review`)**：
+  - 巨幅照片镂空年份标题与核心统计卡片（时刻、照片、有记录天数、点亮城市、自驾/总里程、按币种分组的累计花销）。
+  - **365 天日历马赛克墙**、**年度高光时刻**、**年度足迹版图**、**双栏路线轨迹封面卡**、**衬线体年度美食菜单**（招牌/家常/避雷）以及组织空间的**同行贡献榜**。
+  - 支持一键导出高清回顾长图。
+
+## 项目结构
+
+```text
+OurTrips/
+├── migrations/
+│   └── 0001_init.sql             # Cloudflare D1 数据库初始化 Schema
+├── public/
+│   └── map/cities.json           # 中国地级市与省份行政边界 GeoJSON（迷雾与逆地理编码）
+├── scripts/                      # 质量门禁、Token 一致性与数据生成脚本
+├── src/
+│   ├── shared/                   # 前后端共享 Zod Schema、DTO 类型、地理计算与头像工具
+│   ├── vendor/                   # 内置 trip-map 地图/回放引擎与 snap-drawer 手势抽屉
+│   ├── worker/                   # Cloudflare Workers (Hono + Drizzle ORM) 后端
+│   │   ├── db/                   # D1 表结构定义与首请求自动建表引导
+│   │   ├── middleware/           # Cookie / Bearer 双模式鉴权与空间成员权限校验
+│   │   ├── routes/               # auth / spaces / content / fragments / avatar 路由
+│   │   └── services/             # 密码哈希、路线规划缓存、行政区划匹配、演示数据
+│   └── client/                   # React 19 + TypeScript Web 前端
+│       ├── components/           # AuthGate / TopBar / TripMapHost / MapStage / CalendarView / ReviewView 等
+│       ├── lib/                  # API 客户端、EXIF 解析与图片压缩、头像状态与年度地图生成
+│       └── styles/               # 设计 Token (tokens.css) 与模块化样式表
+├── ios/                          # iOS 26 原生 SwiftUI + Liquid Glass 客户端工程
+├── docs/
+│   ├── api.md                    # 后端 HTTP API 接口参考文档
+│   └── mobile-integration.md     # 原生移动端接入架构与多端数据约定
+├── test/                         # Vitest 全链路 API 与前端契约测试
+├── AGENTS.md                     # AI Agent 协作与工程规范
+├── DESIGN.md                     # 视觉设计系统与 Token 规范
+└── wrangler.jsonc                # Cloudflare Workers / D1 / R2 部署配置
+```
+
+## 本地开发与质量检查
+
+### 环境要求
+
+- Node.js >= 22.13（内置 `node:sqlite` 供测试套件使用）
+- `pnpm` >= 10
+
+### 启动本地开发
+
+```bash
+# 1. 安装依赖
 pnpm install
+
+# 2. 启动本地开发服务器（Vite + Cloudflare Workers 本地 D1 / R2 模拟）
 pnpm dev
 ```
 
-`@cloudflare/vite-plugin` 会在本地自动模拟 Cloudflare Workers、D1 与 R2，启动后访问 `http://localhost:5173` 注册账号即可使用（支持导入示例旅程快速体验）。
+Worker 会在首次请求时自动在本地模拟 D1 中初始化所有数据表（`src/worker/services/bootstrap.ts`），无需手动执行迁移即可直接打开浏览器注册账号或点击**「导入演示旅程」**体验完整功能。
 
-如需启用 Mapbox 3D 地图，可在网页端「空间设置」中填写 Mapbox Public Token，或复制 `.dev.vars.example` 为 `.dev.vars` 并配置 `MAPBOX_TOKEN=pk....`。
+### 常用工程命令
 
-## 部署到 Cloudflare Workers
+```bash
+# 运行完整 CI 质量门禁（Lint + Typecheck + Token 一致性 + 测试 + 依赖检查 + 构建）
+pnpm check:ci
 
-1. 创建 D1 数据库与 R2 存储桶：
+# 代码与文档格式检查 / 自动修复
+pnpm lint
+pnpm format
 
-```sh
-npx wrangler d1 create ourtrips-db
-npx wrangler r2 bucket create ourtrips-media
-```
-
-2. 将返回的 `database_id` 填入 [wrangler.jsonc](./wrangler.jsonc) 的 `d1_databases[0].database_id`。
-
-3. 执行数据库迁移并部署：
-
-```sh
-pnpm db:migrate:remote
-pnpm deploy
-```
-
-4. 可选环境变量（Cloudflare Dashboard 或 `wrangler secret put`）：
-   - `MAPBOX_TOKEN`：全站默认 Mapbox Public Token（也可按空间单独配置）
-   - `ALLOW_REGISTRATION`：默认 `true`；设为 `invite_only` 时仅允许通过组织邀请链接注册
-
-## 检查与测试
-
-```sh
+# TypeScript 类型检查与 Vitest 测试
 pnpm typecheck
 pnpm test
-pnpm build
+
+# 检查 tokens.css 与 DESIGN.md 颜色变量一致性
+pnpm check:tokens
+
+# 检查锁文件同步、Knip 死代码分析与安全漏洞
+pnpm check:deps
 ```
+
+### 可选环境变量（`.dev.vars`）
+
+在项目根目录创建 `.dev.vars` 可配置本地 Worker 环境变量：
+
+```ini
+# 站点级默认 Mapbox Token（也可在 Web/iOS「空间设置」中按空间单独配置）
+MAPBOX_TOKEN=pk.eyJ1Ijoi...
+
+# 注册策略：
+# - "invite_only"（默认）：首个用户可直接注册为管理员，后续新用户需凭有效空间邀请码注册
+# - "true"：允许任何人自由注册
+# - "false"：关闭公开注册，仅允许已有空间邀请码的受邀用户注册
+ALLOW_REGISTRATION=invite_only
+
+# iOS Universal Links 关联域名配置（可选）
+APPLE_TEAM_ID=ABCDE12345
+APPLE_APP_ID=ABCDE12345.cn.yokumi.ourtrips
+```
+
+## 部署到 Cloudflare
+
+1. **创建生产 D1 数据库与 R2 存储桶**：
+
+   ```bash
+   npx wrangler d1 create ourtrips-db
+   npx wrangler r2 bucket create ourtrips-media
+   ```
+
+2. **更新 `wrangler.jsonc`**：将创建返回的 `database_id` 填入 `d1_databases[0].database_id`。
+
+3. **（可选）执行远端 D1 迁移与配置生产密钥**：
+
+   ```bash
+   pnpm db:migrate:remote
+   npx wrangler secret put MAPBOX_TOKEN
+   ```
+
+4. **一键构建并部署**：
+
+   ```bash
+   pnpm deploy
+   ```
+
+## 文档索引
+
+- [API 接口参考文档](docs/api.md)
+- [移动端接入与多端协作规范](docs/mobile-integration.md)
+- [iOS 26 原生客户端指南](ios/README.md)
+- [设计系统规范](DESIGN.md)
+- [仓库开发与 AI 协作指南](AGENTS.md)

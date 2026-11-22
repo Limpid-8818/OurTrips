@@ -75,7 +75,9 @@ final class OurTripsUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(recordHereButton, timeout: 6))
         recordHereButton.tap()
 
-        XCTAssertTrue(app.navigationBars["记一笔"].waitForExistence(timeout: 6), "Expected MomentEditorSheet to present over Map detail sheet")
+        XCTAssertTrue(
+            app.navigationBars["记一笔"].waitForExistence(timeout: 6),
+            "Expected MomentEditorSheet to present over Map detail sheet")
         app.buttons["momentEditor.cancelButton"].tap()
         XCTAssertTrue(app.staticTexts["西湖断桥"].waitForExistence(timeout: 5))
 
@@ -273,8 +275,11 @@ final class OurTripsUITests: XCTestCase {
 
         // Space A pin must be gone immediately, error placeholder must show, and write button disabled
         XCTAssertTrue(app.staticTexts["空间数据加载失败"].waitForExistence(timeout: 8))
-        XCTAssertFalse(app.buttons["map.pin.p-westlake"].exists, "Stale Space A pins must not remain visible under Space B")
-        XCTAssertFalse(app.buttons["map.newMomentButton"].isEnabled, "Write button must be disabled when active space failed to load")
+        XCTAssertFalse(
+            app.buttons["map.pin.p-westlake"].exists, "Stale Space A pins must not remain visible under Space B")
+        XCTAssertFalse(
+            app.buttons["map.newMomentButton"].isEnabled,
+            "Write button must be disabled when active space failed to load")
     }
 
     // MARK: - 7. Calendar Bill-Only Year Picker & Editorial Bill Card
@@ -303,7 +308,9 @@ final class OurTripsUITests: XCTestCase {
             if app.staticTexts["2022 年"].exists { break }
             pickerScroll.swipeUp()
         }
-        XCTAssertTrue(app.staticTexts["2022 年"].waitForExistence(timeout: 5), "Bill-only year 2022 must appear in Calendar month picker")
+        XCTAssertTrue(
+            app.staticTexts["2022 年"].waitForExistence(timeout: 5),
+            "Bill-only year 2022 must appear in Calendar month picker")
     }
 
     // MARK: - 8. Review CNY+RMB Aggregation, Interactive Food Menu & Long-Image Export
@@ -327,7 +334,8 @@ final class OurTripsUITests: XCTestCase {
         let shareDone = app.buttons["关闭"].firstMatch
         let shareCancel = app.buttons["取消"].firstMatch
         let activityList = app.otherElements["ActivityListView"].firstMatch
-        let shareAppeared = shareClose.waitForExistence(timeout: 10)
+        let shareAppeared =
+            shareClose.waitForExistence(timeout: 10)
             || shareDone.waitForExistence(timeout: 2)
             || shareCancel.waitForExistence(timeout: 2)
             || activityList.waitForExistence(timeout: 2)
@@ -352,7 +360,9 @@ final class OurTripsUITests: XCTestCase {
         XCTAssertTrue(waitUntilHittable(foodRow, timeout: 5), "Expected interactive food menu row")
         foodRow.tap()
 
-        XCTAssertTrue(app.buttons["lightbox.closeButton"].waitForExistence(timeout: 6), "Tapping photo food menu item should open Lightbox")
+        XCTAssertTrue(
+            app.buttons["lightbox.closeButton"].waitForExistence(timeout: 6),
+            "Tapping photo food menu item should open Lightbox")
         app.buttons["lightbox.closeButton"].tap()
     }
 
@@ -378,7 +388,9 @@ final class OurTripsUITests: XCTestCase {
         app.buttons["billEditor.saveButton"].tap()
 
         // 401 from BillEditorSheet must automatically log out and return to AuthGateView
-        XCTAssertTrue(app.textFields["auth.emailField"].waitForExistence(timeout: 10), "401 from BillEditorSheet should dismiss sheet and return to AuthGateView")
+        XCTAssertTrue(
+            app.textFields["auth.emailField"].waitForExistence(timeout: 10),
+            "401 from BillEditorSheet should dismiss sheet and return to AuthGateView")
     }
 
     // MARK: - 10. English System Language Adaptation & Calendar Toolbar Verification
@@ -459,7 +471,7 @@ final class OurTripsUITests: XCTestCase {
         // Step Intro -> Day 1 Opener -> Stop 1 (西湖断桥) -> Summary
         let nextBtn = app.buttons["playback.nextButton"]
         XCTAssertTrue(nextBtn.waitForExistence(timeout: 4))
-        nextBtn.tap() // Day 1 opener
+        nextBtn.tap()  // Day 1 opener
         XCTAssertTrue(app.staticTexts["4 月 10 日"].waitForExistence(timeout: 4))
 
         let dayShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -467,7 +479,7 @@ final class OurTripsUITests: XCTestCase {
         dayShot.lifetime = .keepAlways
         add(dayShot)
 
-        nextBtn.tap() // Stop 1 (西湖断桥)
+        nextBtn.tap()  // Stop 1 (西湖断桥)
         XCTAssertTrue(app.staticTexts["西湖断桥"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.staticTexts["1 / 2"].waitForExistence(timeout: 4))
 
@@ -501,7 +513,7 @@ final class OurTripsUITests: XCTestCase {
         exitStageBtn.tap()
         XCTAssertTrue(app.otherElements["playback.card"].waitForExistence(timeout: 5))
 
-        nextBtn.tap() // Summary
+        nextBtn.tap()  // Summary
         XCTAssertTrue(app.staticTexts["旅程回顾"].waitForExistence(timeout: 4))
         XCTAssertTrue(app.buttons["playback.replayButton"].waitForExistence(timeout: 4))
 
@@ -577,7 +589,9 @@ final class OurTripsUITests: XCTestCase {
         startBtn.tap()
 
         // Wait for rendered video preview + Save/Share/Chapters controls
-        XCTAssertTrue(app.buttons["videoExport.saveToPhotosButton"].waitForExistence(timeout: 45), "Expected rendered MP4 result with Save to Photos button")
+        XCTAssertTrue(
+            app.buttons["videoExport.saveToPhotosButton"].waitForExistence(timeout: 45),
+            "Expected rendered MP4 result with Save to Photos button")
         XCTAssertTrue(app.buttons["videoExport.shareButton"].exists)
         XCTAssertTrue(app.buttons["videoExport.copyChaptersButton"].exists)
     }
@@ -588,9 +602,12 @@ final class OurTripsUITests: XCTestCase {
         let app = launchApp(extraArguments: ["-UITestLoggedOut", "-UITestOpenURL", "ourtrips://invite/ROAD2026"])
 
         let inviteField = app.textFields["auth.inviteCodeField"]
-        XCTAssertTrue(inviteField.waitForExistence(timeout: 8), "Expected AuthGate to expand invite field automatically")
+        XCTAssertTrue(
+            inviteField.waitForExistence(timeout: 8), "Expected AuthGate to expand invite field automatically")
         XCTAssertEqual((inviteField.value as? String) ?? "", "ROAD2026")
-        XCTAssertTrue(app.staticTexts["受邀加入「川西自驾小队」"].waitForExistence(timeout: 8), "Expected invite banner to preview organization space")
+        XCTAssertTrue(
+            app.staticTexts["受邀加入「川西自驾小队」"].waitForExistence(timeout: 8),
+            "Expected invite banner to preview organization space")
     }
 
     // MARK: - 14. Invite Deep Link (Logged-In Confirmation Sheet & Join)
@@ -598,7 +615,9 @@ final class OurTripsUITests: XCTestCase {
     func testInviteDeepLinkLoggedInPresentsConfirmationAndJoinsSpace() {
         let app = launchApp(extraArguments: ["-UITestOpenURL", "https://uitest.ourtrips.local/invite/ROAD2026"])
 
-        XCTAssertTrue(app.navigationBars["受邀加入空间"].waitForExistence(timeout: 10), "Expected InviteArrivalSheet when logged-in user opens invite link")
+        XCTAssertTrue(
+            app.navigationBars["受邀加入空间"].waitForExistence(timeout: 10),
+            "Expected InviteArrivalSheet when logged-in user opens invite link")
         XCTAssertTrue(app.staticTexts["川西自驾小队"].waitForExistence(timeout: 6))
 
         let acceptBtn = app.buttons["inviteSheet.acceptButton"]

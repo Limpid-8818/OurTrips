@@ -98,11 +98,14 @@ struct AppGlobalModalsModifier: ViewModifier {
         )
 
         content
-            .sheet(item: momentBinding, onDismiss: {
-                if isActive {
-                    appState.handleMomentSheetDismissed()
+            .sheet(
+                item: momentBinding,
+                onDismiss: {
+                    if isActive {
+                        appState.handleMomentSheetDismissed()
+                    }
                 }
-            }) { ctx in
+            ) { ctx in
                 MomentEditorSheet(context: ctx)
             }
             .sheet(item: tripBinding) { ctx in

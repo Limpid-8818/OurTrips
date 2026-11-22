@@ -15,8 +15,9 @@ enum AvatarResolver {
         }
         let range = NSRange(raw.startIndex..<raw.endIndex, in: raw)
         guard let match = qqEmailRegex.firstMatch(in: raw, range: range),
-              match.numberOfRanges > 1,
-              let numRange = Range(match.range(at: 1), in: raw) else {
+            match.numberOfRanges > 1,
+            let numRange = Range(match.range(at: 1), in: raw)
+        else {
             return nil
         }
         return String(raw[numRange])
@@ -108,9 +109,9 @@ actor AvatarImageLoader {
         guard let qq = AvatarResolver.qqNumber(from: email) else { return nil }
 
         #if DEBUG
-        if UITestSupport.isEnabled {
-            return nil
-        }
+            if UITestSupport.isEnabled {
+                return nil
+            }
         #endif
 
         if let mem = AvatarMemoryStore.shared.image(forKey: qq) {
@@ -156,9 +157,10 @@ actor AvatarImageLoader {
             req.setValue("image/*", forHTTPHeaderField: "Accept")
 
             guard let (data, response) = try? await urlSession.data(for: req),
-                  let http = response as? HTTPURLResponse,
-                  (200...299).contains(http.statusCode),
-                  let image = UIImage(data: data) else {
+                let http = response as? HTTPURLResponse,
+                (200...299).contains(http.statusCode),
+                let image = UIImage(data: data)
+            else {
                 return nil
             }
 

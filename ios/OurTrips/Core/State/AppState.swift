@@ -176,13 +176,13 @@ final class AppState {
 
     init() {
         #if DEBUG
-        if UITestSupport.isEnabled {
-            let origin = UITestSupport.testOrigin
-            let token = UITestSupport.startLoggedOut ? nil : UITestSupport.testToken
-            self.serverOrigin = origin
-            self.api = APIClient(origin: origin, bearerToken: token)
-            return
-        }
+            if UITestSupport.isEnabled {
+                let origin = UITestSupport.testOrigin
+                let token = UITestSupport.startLoggedOut ? nil : UITestSupport.testToken
+                self.serverOrigin = origin
+                self.api = APIClient(origin: origin, bearerToken: token)
+                return
+            }
         #endif
         let origin = ServerConfig.currentOrigin
         let token = KeychainStore.loadToken(for: origin)
@@ -270,16 +270,16 @@ final class AppState {
 
         let token: String?
         #if DEBUG
-        if UITestSupport.isEnabled {
-            await SnapshotCache.shared.clearAll()
-            await AuthenticatedImageLoader.shared.clearAll()
-            ServerConfig.setLastSpaceSlug(nil, origin: serverOrigin, userId: "u-aming")
-            token = UITestSupport.startLoggedOut ? nil : UITestSupport.testToken
-        } else {
-            token = KeychainStore.loadToken(for: serverOrigin)
-        }
+            if UITestSupport.isEnabled {
+                await SnapshotCache.shared.clearAll()
+                await AuthenticatedImageLoader.shared.clearAll()
+                ServerConfig.setLastSpaceSlug(nil, origin: serverOrigin, userId: "u-aming")
+                token = UITestSupport.startLoggedOut ? nil : UITestSupport.testToken
+            } else {
+                token = KeychainStore.loadToken(for: serverOrigin)
+            }
         #else
-        token = KeychainStore.loadToken(for: serverOrigin)
+            token = KeychainStore.loadToken(for: serverOrigin)
         #endif
         await api.setToken(token)
 
@@ -316,11 +316,11 @@ final class AppState {
         isBooting = false
 
         #if DEBUG
-        if deferredDeepLink == nil, let testURL = UITestSupport.initialOpenURL {
-            if let parsed = DeepLinkRouter.parse(testURL, origin: serverOrigin) {
-                deferredDeepLink = parsed
+            if deferredDeepLink == nil, let testURL = UITestSupport.initialOpenURL {
+                if let parsed = DeepLinkRouter.parse(testURL, origin: serverOrigin) {
+                    deferredDeepLink = parsed
+                }
             }
-        }
         #endif
 
         if let link = deferredDeepLink {
@@ -347,7 +347,8 @@ final class AppState {
         self.incomingInviteSheet = nil
 
         let savedSlug = ServerConfig.lastSpaceSlug(origin: serverOrigin, userId: user.id)
-        let targetSlug = spaces.first(where: { $0.slug == preferredSlug })?.slug
+        let targetSlug =
+            spaces.first(where: { $0.slug == preferredSlug })?.slug
             ?? spaces.first(where: { $0.slug == savedSlug })?.slug
             ?? spaces.first?.slug
 
@@ -429,9 +430,9 @@ final class AppState {
             return
         }
         #if DEBUG
-        let token = UITestSupport.isEnabled ? UITestSupport.testToken : KeychainStore.loadToken(for: serverOrigin)
+            let token = UITestSupport.isEnabled ? UITestSupport.testToken : KeychainStore.loadToken(for: serverOrigin)
         #else
-        let token = KeychainStore.loadToken(for: serverOrigin)
+            let token = KeychainStore.loadToken(for: serverOrigin)
         #endif
         await activateSpace(slug: slug, userId: user.id, token: token, forceReset: true)
     }
@@ -524,10 +525,13 @@ final class AppState {
         }
         if error.isForbidden, let failedSpaceSlug, let user {
             await SnapshotCache.shared.removeSpace(origin: serverOrigin, userId: user.id, spaceSlug: failedSpaceSlug)
-            await AuthenticatedImageLoader.shared.clearNamespace(origin: serverOrigin, userId: user.id, spaceSlug: failedSpaceSlug)
+            await AuthenticatedImageLoader.shared.clearNamespace(
+                origin: serverOrigin, userId: user.id, spaceSlug: failedSpaceSlug)
             if let refreshed = try? await api.listSpaces() {
                 self.spaces = refreshed.spaces
-                if let fallback = refreshed.spaces.first(where: { $0.slug != failedSpaceSlug }) ?? refreshed.spaces.first {
+                if let fallback = refreshed.spaces.first(where: { $0.slug != failedSpaceSlug })
+                    ?? refreshed.spaces.first
+                {
                     showToast(String(localized: "已失去原空间访问权限，已切换至「\(fallback.name)」"))
                     await selectSpace(slug: fallback.slug)
                     return

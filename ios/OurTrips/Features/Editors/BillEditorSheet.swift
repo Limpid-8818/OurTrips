@@ -59,7 +59,8 @@ struct BillEditorSheet: View {
                 Section("分类与详情") {
                     Picker("分类", selection: $category) {
                         ForEach(BillCategories.builtIn, id: \.self) { cat in
-                            Label(BillCategories.displayName(for: cat), systemImage: BillCategories.sfSymbol(for: cat)).tag(cat)
+                            Label(BillCategories.displayName(for: cat), systemImage: BillCategories.sfSymbol(for: cat))
+                                .tag(cat)
                         }
                     }
 

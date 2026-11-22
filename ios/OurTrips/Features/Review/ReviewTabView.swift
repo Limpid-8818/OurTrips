@@ -18,7 +18,7 @@ struct ReviewTabView: View {
         let image: UIImage
     }
 
-    @State private var selectedYear: Int? = nil // nil = 人生
+    @State private var selectedYear: Int? = nil  // nil = 人生
     @State private var highlightedCityId: String? = nil
     @State private var fitFootprintToVisited = true
     @State private var sharePayload: ExportedSharePayload? = nil
@@ -29,11 +29,12 @@ struct ReviewTabView: View {
 
     private var filteredMoments: [MomentDTO] {
         let all = appState.snapshot?.moments ?? []
-        let list = if let yr = selectedYear {
-            all.filter { $0.dateKey.hasPrefix("\(yr)-") }
-        } else {
-            all
-        }
+        let list =
+            if let yr = selectedYear {
+                all.filter { $0.dateKey.hasPrefix("\(yr)-") }
+            } else {
+                all
+            }
         return list.sorted { $0.occurredAt < $1.occurredAt }
     }
 
@@ -72,7 +73,8 @@ struct ReviewTabView: View {
     private var cityCount: Int {
         if fogResult.citiesCount > 0 { return fogResult.citiesCount }
         let placesById = appState.placesById
-        return Set(filteredMoments.compactMap { $0.placeId.flatMap { placesById[$0]?.city } }.filter { !$0.isEmpty }).count
+        return Set(filteredMoments.compactMap { $0.placeId.flatMap { placesById[$0]?.city } }.filter { !$0.isEmpty })
+            .count
     }
 
     private var totalDays: Int {
@@ -100,16 +102,21 @@ struct ReviewTabView: View {
             (cityCount.formatted(), String(localized: "个城市")),
         ]
         if totalKm > 0 {
-            list.append((
-                (drivingKm > 0 ? drivingKm : totalKm).formatted(),
-                drivingKm > 0 ? String(localized: "公里自驾") : String(localized: "公里旅程")
-            ))
+            list.append(
+                (
+                    (drivingKm > 0 ? drivingKm : totalKm).formatted(),
+                    drivingKm > 0 ? String(localized: "公里自驾") : String(localized: "公里旅程")
+                ))
         }
         for item in positiveSpendingTotals {
             if item.currency == "CNY" {
                 list.append((Int(item.total.rounded()).formatted(), String(localized: "元累计花销")))
             } else {
-                list.append((GeoMath.formatCurrency(item.total, currency: item.currency), String(localized: "\(item.currency) 花销")))
+                list.append(
+                    (
+                        GeoMath.formatCurrency(item.total, currency: item.currency),
+                        String(localized: "\(item.currency) 花销")
+                    ))
             }
         }
         return list
@@ -148,7 +155,9 @@ struct ReviewTabView: View {
             HighlightItem(
                 id: "first",
                 kicker: String(localized: "第一条"),
-                title: first.text.isEmpty ? (first.placeId.flatMap { appState.placesById[$0]?.name } ?? String(localized: "一张照片")) : String(first.text.prefix(20)),
+                title: first.text.isEmpty
+                    ? (first.placeId.flatMap { appState.placesById[$0]?.name } ?? String(localized: "一张照片"))
+                    : String(first.text.prefix(20)),
                 date: GeoMath.formatDateZh(first.dateKey),
                 layout: .single,
                 photos: Array(first.media.prefix(1)),
@@ -157,15 +166,16 @@ struct ReviewTabView: View {
         ]
 
         if let busiest, busiest.value.count > 1 {
-            items.append(HighlightItem(
-                id: "busiest",
-                kicker: String(localized: "最满的一天"),
-                title: String(localized: "记了 \(busiest.value.count) 条"),
-                date: GeoMath.formatDateZh(busiest.key),
-                layout: .grid,
-                photos: Array(busiest.value.flatMap(\.media).prefix(4)),
-                dateKey: busiest.key
-            ))
+            items.append(
+                HighlightItem(
+                    id: "busiest",
+                    kicker: String(localized: "最满的一天"),
+                    title: String(localized: "记了 \(busiest.value.count) 条"),
+                    date: GeoMath.formatDateZh(busiest.key),
+                    layout: .grid,
+                    photos: Array(busiest.value.flatMap(\.media).prefix(4)),
+                    dateKey: busiest.key
+                ))
         }
 
         if streak.length > 1 {
@@ -180,27 +190,31 @@ struct ReviewTabView: View {
                     }
                 }
             }
-            items.append(HighlightItem(
-                id: "streak",
-                kicker: String(localized: "最长连续记录"),
-                title: String(localized: "连续 \(streak.length) 天"),
-                date: String(localized: "\(GeoMath.formatDateZh(streak.startKey))起"),
-                layout: .strips,
-                photos: stripPhotos,
-                dateKey: streak.startKey
-            ))
+            items.append(
+                HighlightItem(
+                    id: "streak",
+                    kicker: String(localized: "最长连续记录"),
+                    title: String(localized: "连续 \(streak.length) 天"),
+                    date: String(localized: "\(GeoMath.formatDateZh(streak.startKey))起"),
+                    layout: .strips,
+                    photos: stripPhotos,
+                    dateKey: streak.startKey
+                ))
         }
 
         if last.id != first.id {
-            items.append(HighlightItem(
-                id: "last",
-                kicker: String(localized: "最近一条"),
-                title: last.text.isEmpty ? (last.placeId.flatMap { appState.placesById[$0]?.name } ?? String(localized: "一张照片")) : String(last.text.prefix(20)),
-                date: GeoMath.formatDateZh(last.dateKey),
-                layout: .single,
-                photos: Array(last.media.prefix(1)),
-                dateKey: last.dateKey
-            ))
+            items.append(
+                HighlightItem(
+                    id: "last",
+                    kicker: String(localized: "最近一条"),
+                    title: last.text.isEmpty
+                        ? (last.placeId.flatMap { appState.placesById[$0]?.name } ?? String(localized: "一张照片"))
+                        : String(last.text.prefix(20)),
+                    date: GeoMath.formatDateZh(last.dateKey),
+                    layout: .single,
+                    photos: Array(last.media.prefix(1)),
+                    dateKey: last.dateKey
+                ))
         }
 
         return items
@@ -232,9 +246,15 @@ struct ReviewTabView: View {
         let daily = foodMoments.filter { $0.cost?.verdict == .ok || $0.cost?.verdict == nil }
         let avoid = foodMoments.filter { $0.cost?.verdict == .bad }
         let courses = [
-            FoodCourse(title: String(localized: "招牌"), isAvoid: false, color: OTTheme.good, exportColor: Color(hex: 0x15803D), items: signature),
-            FoodCourse(title: String(localized: "家常"), isAvoid: false, color: OTTheme.warn, exportColor: Color(hex: 0xD97706), items: daily),
-            FoodCourse(title: String(localized: "避雷"), isAvoid: true, color: OTTheme.danger, exportColor: Color(hex: 0xDC2626), items: avoid),
+            FoodCourse(
+                title: String(localized: "招牌"), isAvoid: false, color: OTTheme.good, exportColor: Color(hex: 0x15803D),
+                items: signature),
+            FoodCourse(
+                title: String(localized: "家常"), isAvoid: false, color: OTTheme.warn, exportColor: Color(hex: 0xD97706),
+                items: daily),
+            FoodCourse(
+                title: String(localized: "避雷"), isAvoid: true, color: OTTheme.danger, exportColor: Color(hex: 0xDC2626),
+                items: avoid),
         ].filter { !$0.items.isEmpty }
         return (foodMoments.count, citiesCount, courses)
     }
@@ -412,7 +432,8 @@ struct ReviewTabView: View {
 
     private var reviewHeroSection: some View {
         let space = appState.currentSpace
-        let roleSuffix = (space?.isOrganization ?? false)
+        let roleSuffix =
+            (space?.isOrganization ?? false)
             ? String(localized: "\(appState.snapshot?.members.count ?? 0) 人共建")
             : String(localized: "个人旅行档案")
         let subtitle = "\(space?.name ?? "OurTrips") · \(roleSuffix)"
@@ -492,7 +513,8 @@ struct ReviewTabView: View {
 
                                 Spacer(minLength: 8)
 
-                                let baseSummary = String(localized: "\(row.moments) 时刻 · \(row.days) 天 · \(row.cities) 城")
+                                let baseSummary = String(
+                                    localized: "\(row.moments) 时刻 · \(row.days) 天 · \(row.cities) 城")
                                 let tripsSuffix = row.trips == 0 ? "" : " · " + String(localized: "\(row.trips) 旅程")
                                 Text(baseSummary + tripsSuffix)
                                     .font(.caption.monospacedDigit())
@@ -542,7 +564,10 @@ struct ReviewTabView: View {
 
             VStack(spacing: 6) {
                 ForEach(1...12, id: \.self) { m in
-                    let daysCount = cal.range(of: .day, in: .month, for: cal.date(from: DateComponents(year: year, month: m, day: 1))!)?.count ?? 30
+                    let daysCount =
+                        cal.range(
+                            of: .day, in: .month, for: cal.date(from: DateComponents(year: year, month: m, day: 1))!)?
+                        .count ?? 30
                     let monthTotal = (1...daysCount).reduce(0) { sum, d in
                         sum + (byDay[String(format: "%04d-%02d-%02d", year, m, d)]?.count ?? 0)
                     }
@@ -795,8 +820,9 @@ struct ReviewTabView: View {
         var runLen = 1
         for i in 1..<dayKeys.count {
             if let d1 = GeoMath.parseDateKey(dayKeys[i - 1]),
-               let d2 = GeoMath.parseDateKey(dayKeys[i]),
-               abs(d2.timeIntervalSince(d1) - 86_400) < 3600 {
+                let d2 = GeoMath.parseDateKey(dayKeys[i]),
+                abs(d2.timeIntervalSince(d1) - 86_400) < 3600
+            {
                 runLen += 1
                 if runLen > bestLen {
                     bestLen = runLen
@@ -814,7 +840,8 @@ struct ReviewTabView: View {
 
     private var footprintMapSection: some View {
         let fog = fogResult
-        let leads: [(value: String, unit: String)] = fog.citiesCount > 0
+        let leads: [(value: String, unit: String)] =
+            fog.citiesCount > 0
             ? [
                 (value: "\(fog.provincesCount)", unit: String(localized: "个省")),
                 (value: "\(fog.citiesCount)", unit: String(localized: "座城市")),
@@ -896,8 +923,8 @@ struct ReviewTabView: View {
                                         Capsule()
                                             .fill(
                                                 isHighlighted
-                                                ? OTTheme.accent
-                                                : OTTheme.ink.opacity(0.28 + 0.55 * Double(ratio))
+                                                    ? OTTheme.accent
+                                                    : OTTheme.ink.opacity(0.28 + 0.55 * Double(ratio))
                                             )
                                             .frame(width: max(10, g.size.width * ratio), height: 9)
                                             .frame(maxHeight: .infinity, alignment: .center)
@@ -927,7 +954,8 @@ struct ReviewTabView: View {
     private var tripRouteCardsSection: some View {
         let totalTripDays = filteredTrips.reduce(0) { $0 + $1.dayCount }
         let singleTrip = filteredTrips.count == 1
-        let cols = singleTrip
+        let cols =
+            singleTrip
             ? [GridItem(.flexible())]
             : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
@@ -1012,7 +1040,8 @@ struct ReviewTabView: View {
                                         .foregroundStyle(.white)
                                         .lineLimit(1)
                                     let daysPart = String(localized: "\(trip.dayCount) 天")
-                                    let kmPart = trip.totalKm > 0 ? " · \(Int(trip.totalKm.rounded()).formatted()) km" : ""
+                                    let kmPart =
+                                        trip.totalKm > 0 ? " · \(Int(trip.totalKm.rounded()).formatted()) km" : ""
                                     Text(daysPart + kmPart)
                                         .font(.caption2.monospacedDigit())
                                         .foregroundStyle(.white.opacity(0.78))
@@ -1110,7 +1139,9 @@ struct ReviewTabView: View {
                                 ForEach(course.items) { m in
                                     let place = m.placeId.flatMap { placesById[$0] }
                                     let c = m.cost!
-                                    let title = !c.items.isEmpty ? c.items.joined(separator: "、") : (place?.name ?? String(localized: "旅途美食"))
+                                    let title =
+                                        !c.items.isEmpty
+                                        ? c.items.joined(separator: "、") : (place?.name ?? String(localized: "旅途美食"))
                                     let rawCity = place.map { GeoMath.stripCitySuffix($0.city) } ?? ""
                                     let displayCity = (!rawCity.isEmpty && !title.contains(rawCity)) ? rawCity : ""
 
@@ -1151,7 +1182,9 @@ struct ReviewTabView: View {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(title)
                                                     .font(.subheadline.weight(.medium))
-                                                    .foregroundStyle(course.isAvoid ? OTTheme.inkSecondary : OTTheme.ink)
+                                                    .foregroundStyle(
+                                                        course.isAvoid ? OTTheme.inkSecondary : OTTheme.ink
+                                                    )
                                                     .strikethrough(course.isAvoid, color: OTTheme.inkSecondary)
                                                     .lineLimit(1)
 
@@ -1160,7 +1193,8 @@ struct ReviewTabView: View {
                                                     if let amt = c.amount, amt > 0 {
                                                         let ppl = max(1, c.people ?? 1)
                                                         let perPerson = amt / Double(ppl)
-                                                        let formatted = GeoMath.formatCurrency(perPerson, currency: c.currency)
+                                                        let formatted = GeoMath.formatCurrency(
+                                                            perPerson, currency: c.currency)
                                                         Text(ppl > 1 ? String(localized: "\(formatted)/人") : formatted)
                                                             .foregroundStyle(OTTheme.inkSecondary)
                                                     }
@@ -1246,7 +1280,9 @@ struct ReviewTabView: View {
                         let share = max(0.06, Double(row.moments) / Double(maxMoments))
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(spacing: 10) {
-                                AuthorAvatarView(name: row.member.name, hexColor: row.member.avatarColor, email: row.member.email, size: 32)
+                                AuthorAvatarView(
+                                    name: row.member.name, hexColor: row.member.avatarColor, email: row.member.email,
+                                    size: 32)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(row.member.name)
                                         .font(.subheadline.weight(.semibold))
@@ -1279,7 +1315,10 @@ struct ReviewTabView: View {
                                         .fill(OTTheme.inlineFill)
                                         .frame(height: 6)
                                     Capsule()
-                                        .fill(Color(hexString: row.member.avatarColor, fallback: OTTheme.ink).opacity(0.85))
+                                        .fill(
+                                            Color(hexString: row.member.avatarColor, fallback: OTTheme.ink).opacity(
+                                                0.85)
+                                        )
                                         .frame(width: max(12, g.size.width * share), height: 6)
                                 }
                             }
@@ -1345,7 +1384,8 @@ struct ReviewTabView: View {
         defer { isExporting = false }
 
         let space = appState.currentSpace
-        let roleSuffix = (space?.isOrganization ?? false)
+        let roleSuffix =
+            (space?.isOrganization ?? false)
             ? String(localized: "\(appState.snapshot?.members.count ?? 0) 人共建")
             : String(localized: "个人旅行档案")
         let subtitle = "\(space?.name ?? "OurTrips") · \(roleSuffix)"
@@ -1758,7 +1798,10 @@ private struct FootprintProjection {
         fitToVisited: Bool
     ) {
         let litCities = cities.filter { weights[$0.id] != nil }
-        var w = 73.5, e = 135.0, s = 18.0, n = 53.5
+        var w = 73.5
+        var e = 135.0
+        var s = 18.0
+        var n = 53.5
 
         if fitToVisited && (!litCities.isEmpty || !placeCoordinates.isEmpty || !trips.isEmpty) {
             var minLng = Double.infinity
@@ -1892,7 +1935,8 @@ struct ReviewFootprintCanvas: View {
             // 1. Faint neighbor outlines for cities in view
             for city in cities {
                 guard city.east >= bounds.west, city.west <= bounds.east,
-                      city.north >= bounds.south, city.south <= bounds.north else { continue }
+                    city.north >= bounds.south, city.south <= bounds.north
+                else { continue }
                 guard weights[city.id] == nil else { continue }
                 let path = cityPath(for: city, projection: proj)
                 context.stroke(path, with: .color(canvasBorder), lineWidth: 0.55)
@@ -2107,11 +2151,17 @@ struct TripRouteGlyphView: View {
             let color = strokeColor ?? OTTheme.tripColor(for: trip, allYears: availableYears)
             for line in shownLines {
                 var p = Path()
-                p.move(to: CGPoint(x: ox + (line[0].longitude - minLng) * cosLat * scale, y: oy + (maxLat - line[0].latitude) * scale))
+                p.move(
+                    to: CGPoint(
+                        x: ox + (line[0].longitude - minLng) * cosLat * scale,
+                        y: oy + (maxLat - line[0].latitude) * scale))
                 for pt in line.dropFirst() {
-                    p.addLine(to: CGPoint(x: ox + (pt.longitude - minLng) * cosLat * scale, y: oy + (maxLat - pt.latitude) * scale))
+                    p.addLine(
+                        to: CGPoint(
+                            x: ox + (pt.longitude - minLng) * cosLat * scale, y: oy + (maxLat - pt.latitude) * scale))
                 }
-                context.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+                context.stroke(
+                    p, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
             }
         }
     }
@@ -2204,7 +2254,9 @@ private struct ReviewLongImageExportView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(11)
                             .background(cardBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(
+                                    borderColor, lineWidth: 1))
                         }
                     }
                 }
@@ -2213,7 +2265,9 @@ private struct ReviewLongImageExportView: View {
             // Life mode: Every Year rows
             if isLife && !lifeYearRows.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    exportHeading(String(localized: "每一年"), leads: [(value: "\(lifeYearRows.count)", unit: String(localized: "年"))])
+                    exportHeading(
+                        String(localized: "每一年"),
+                        leads: [(value: "\(lifeYearRows.count)", unit: String(localized: "年"))])
                     VStack(spacing: 0) {
                         ForEach(Array(lifeYearRows.enumerated()), id: \.element.id) { idx, row in
                             HStack {
@@ -2223,7 +2277,8 @@ private struct ReviewLongImageExportView: View {
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                                 Spacer(minLength: 8)
-                                let baseSummary = String(localized: "\(row.moments) 时刻 · \(row.days) 天 · \(row.cities) 城")
+                                let baseSummary = String(
+                                    localized: "\(row.moments) 时刻 · \(row.days) 天 · \(row.cities) 城")
                                 let tripsSuffix = row.trips == 0 ? "" : " · " + String(localized: "\(row.trips) 旅程")
                                 Text(baseSummary + tripsSuffix)
                                     .font(.caption2.monospacedDigit())
@@ -2239,7 +2294,8 @@ private struct ReviewLongImageExportView: View {
                         }
                     }
                     .background(cardBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
                 }
             }
 
@@ -2281,7 +2337,9 @@ private struct ReviewLongImageExportView: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(9)
                                         .background(cardBg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(
+                                                borderColor, lineWidth: 1))
                                     }
                                     if pair.count == 1 {
                                         Color.clear.frame(maxWidth: .infinity)
@@ -2297,10 +2355,11 @@ private struct ReviewLongImageExportView: View {
             VStack(alignment: .leading, spacing: 8) {
                 exportHeading(
                     String(localized: "足迹版图"),
-                    leads: fogResult.citiesCount > 0 ? [
-                        (value: "\(fogResult.provincesCount)", unit: String(localized: "个省")),
-                        (value: "\(fogResult.citiesCount)", unit: String(localized: "座城市")),
-                    ] : []
+                    leads: fogResult.citiesCount > 0
+                        ? [
+                            (value: "\(fogResult.provincesCount)", unit: String(localized: "个省")),
+                            (value: "\(fogResult.citiesCount)", unit: String(localized: "座城市")),
+                        ] : []
                 )
                 VStack(spacing: 10) {
                     ReviewFootprintCanvas(
@@ -2370,7 +2429,8 @@ private struct ReviewLongImageExportView: View {
                         ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                             HStack(spacing: 8) {
                                 ForEach(pair) { trip in
-                                    let coverPath = trip.momentIds.compactMap { momentsById[$0] }.flatMap(\.media).first?.thumbUrl
+                                    let coverPath = trip.momentIds.compactMap { momentsById[$0] }.flatMap(\.media)
+                                        .first?.thumbUrl
                                     let coverImg = coverPath.flatMap { preloadedImages[$0] }
                                     let tint = OTTheme.tripColor(for: trip, allYears: availableYears)
                                     let isSingleRow = filteredTrips.count == 1
@@ -2394,7 +2454,10 @@ private struct ReviewLongImageExportView: View {
                                         }
 
                                         LinearGradient(
-                                            colors: [Color.black.opacity(0.25), Color.black.opacity(0.08), Color.black.opacity(0.72)],
+                                            colors: [
+                                                Color.black.opacity(0.25), Color.black.opacity(0.08),
+                                                Color.black.opacity(0.72),
+                                            ],
                                             startPoint: .top,
                                             endPoint: .bottom
                                         )
@@ -2424,7 +2487,9 @@ private struct ReviewLongImageExportView: View {
                                                     .foregroundStyle(.white)
                                                     .lineLimit(1)
                                                 let daysPart = String(localized: "\(trip.dayCount) 天")
-                                                let kmPart = trip.totalKm > 0 ? " · \(Int(trip.totalKm.rounded()).formatted()) km" : ""
+                                                let kmPart =
+                                                    trip.totalKm > 0
+                                                    ? " · \(Int(trip.totalKm.rounded()).formatted()) km" : ""
                                                 Text(daysPart + kmPart)
                                                     .font(.caption2.monospacedDigit())
                                                     .foregroundStyle(.white.opacity(0.78))
@@ -2491,7 +2556,9 @@ private struct ReviewLongImageExportView: View {
                             ForEach(course.items) { m in
                                 let place = m.placeId.flatMap { placesById[$0] }
                                 let c = m.cost!
-                                let title = !c.items.isEmpty ? c.items.joined(separator: "、") : (place?.name ?? String(localized: "旅途美食"))
+                                let title =
+                                    !c.items.isEmpty
+                                    ? c.items.joined(separator: "、") : (place?.name ?? String(localized: "旅途美食"))
                                 let rawCity = place.map { GeoMath.stripCitySuffix($0.city) } ?? ""
                                 let displayCity = (!rawCity.isEmpty && !title.contains(rawCity)) ? rawCity : ""
 
@@ -2537,7 +2604,10 @@ private struct ReviewLongImageExportView: View {
 
                                     if !displayCity.isEmpty {
                                         DottedLeaderLine()
-                                            .stroke(ink3.opacity(0.45), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [1, 3.5]))
+                                            .stroke(
+                                                ink3.opacity(0.45),
+                                                style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [1, 3.5])
+                                            )
                                             .frame(minWidth: 10, maxHeight: 1)
                                         Text(displayCity)
                                             .font(.caption2.weight(.medium))
@@ -2555,7 +2625,9 @@ private struct ReviewLongImageExportView: View {
                 .padding(.vertical, 16)
                 .background(inlineBg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(borderColor, lineWidth: 1).padding(4.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(borderColor, lineWidth: 1)
+                        .padding(4.5))
             }
 
             // Organization Member Contributions
@@ -2605,7 +2677,8 @@ private struct ReviewLongImageExportView: View {
                     }
                     .padding(12)
                     .background(cardBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(borderColor, lineWidth: 1))
                 }
             }
 
@@ -2615,11 +2688,13 @@ private struct ReviewLongImageExportView: View {
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(ink3)
                 Spacer()
-                Text(isLife
-                     ? String(localized: "OurTrips · 人生旅行档案")
-                     : String(localized: "OurTrips · \(String(selectedYear ?? 0)) 年度回顾"))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(ink3)
+                Text(
+                    isLife
+                        ? String(localized: "OurTrips · 人生旅行档案")
+                        : String(localized: "OurTrips · \(String(selectedYear ?? 0)) 年度回顾")
+                )
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(ink3)
             }
             .padding(.top, 4)
         }
@@ -2685,7 +2760,10 @@ private struct ReviewLongImageExportView: View {
             exportHeading(String(localized: "每一天"), detail: String(localized: "\(activeDays) 天有迹可循"))
             VStack(spacing: 4) {
                 ForEach(1...12, id: \.self) { m in
-                    let daysCount = cal.range(of: .day, in: .month, for: cal.date(from: DateComponents(year: year, month: m, day: 1))!)?.count ?? 30
+                    let daysCount =
+                        cal.range(
+                            of: .day, in: .month, for: cal.date(from: DateComponents(year: year, month: m, day: 1))!)?
+                        .count ?? 30
                     let monthTotal = (1...daysCount).reduce(0) { sum, d in
                         sum + (byDay[String(format: "%04d-%02d-%02d", year, m, d)]?.count ?? 0)
                     }

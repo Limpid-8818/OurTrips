@@ -63,14 +63,16 @@ enum PhotoPreprocessor {
 
     private static func extractExif(from data: Data) -> ExtractedExif {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else {
+            let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else {
             return ExtractedExif(takenAtISO: nil, latitude: nil, longitude: nil)
         }
 
         // Parse EXIF DateTimeOriginal ("yyyy:MM:dd HH:mm:ss") + optional OffsetTimeOriginal
         var takenAtISO: String?
         if let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] {
-            let rawDate = (exif[kCGImagePropertyExifDateTimeOriginal] as? String)
+            let rawDate =
+                (exif[kCGImagePropertyExifDateTimeOriginal] as? String)
                 ?? (exif[kCGImagePropertyExifDateTimeDigitized] as? String)
             let rawOffset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String
             if let rawDate {
@@ -82,8 +84,9 @@ enum PhotoPreprocessor {
         var latitude: Double?
         var longitude: Double?
         if let gps = props[kCGImagePropertyGPSDictionary] as? [CFString: Any],
-           let latVal = gps[kCGImagePropertyGPSLatitude] as? Double,
-           let lngVal = gps[kCGImagePropertyGPSLongitude] as? Double {
+            let latVal = gps[kCGImagePropertyGPSLatitude] as? Double,
+            let lngVal = gps[kCGImagePropertyGPSLongitude] as? Double
+        {
             let latRef = (gps[kCGImagePropertyGPSLatitudeRef] as? String)?.uppercased() ?? "N"
             let lngRef = (gps[kCGImagePropertyGPSLongitudeRef] as? String)?.uppercased() ?? "E"
             let signedLat = latRef == "S" ? -abs(latVal) : abs(latVal)
@@ -149,14 +152,17 @@ enum PhotoPreprocessor {
 
     /// Best-effort iOS 26 MapKit reverse geocode to pre-fill region/city and speed up place creation.
     @MainActor
-    static func reverseGeocode(latitude: Double, longitude: Double) async -> (province: String, city: String, district: String) {
+    static func reverseGeocode(latitude: Double, longitude: Double) async -> (
+        province: String, city: String, district: String
+    ) {
         let location = CLLocation(latitude: latitude, longitude: longitude)
         guard let request = MKReverseGeocodingRequest(location: location) else {
             return ("", "", "")
         }
         request.preferredLocale = AppLocale.currentLocale
         guard let item = try? await request.mapItems.first,
-              let rep = item.addressRepresentations else {
+            let rep = item.addressRepresentations
+        else {
             return ("", "", "")
         }
         let city = rep.cityName ?? ""

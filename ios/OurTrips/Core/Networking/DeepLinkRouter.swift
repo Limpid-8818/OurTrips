@@ -80,8 +80,9 @@ enum DeepLinkRouter {
         if scheme == "https" || scheme == "http" {
             let pathParts = normalizedPathSegments(from: url)
             guard let sourceOrigin = originString(from: url),
-                  ServerConfig.normalizeOrigin(sourceOrigin) == origin,
-                  url.user == nil, url.password == nil else { return nil }
+                ServerConfig.normalizeOrigin(sourceOrigin) == origin,
+                url.user == nil, url.password == nil
+            else { return nil }
 
             // https://<host>/invite/<CODE>
             if pathParts.count >= 2 && pathParts[0].lowercased() == "invite" {
@@ -110,7 +111,8 @@ enum DeepLinkRouter {
         guard !trimmed.isEmpty else { return "" }
 
         if let url = URL(string: trimmed),
-           case .invite(let link) = parse(url, origin: origin) {
+            case .invite(let link) = parse(url, origin: origin)
+        {
             return link.code
         }
 
@@ -146,8 +148,9 @@ enum DeepLinkRouter {
 
     private static func originString(from url: URL) -> String? {
         guard let scheme = url.scheme?.lowercased(),
-              let host = url.host?.lowercased(),
-              !host.isEmpty else {
+            let host = url.host?.lowercased(),
+            !host.isEmpty
+        else {
             return nil
         }
         if let port = url.port {
@@ -158,7 +161,8 @@ enum DeepLinkRouter {
     }
 
     private static func sanitizeInviteCode(_ raw: String) -> String? {
-        let cleaned = raw
+        let cleaned =
+            raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .uppercased()
         guard cleaned.count >= 2, cleaned.count <= 64 else { return nil }

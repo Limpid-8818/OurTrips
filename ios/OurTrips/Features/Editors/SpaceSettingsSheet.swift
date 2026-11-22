@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Space management, Mapbox Token configuration, Organization member/invite admin,
-/// creating/joining organizations, server origin switching, and logout.
+/// creating/joining organizations, and logout.
 struct SpaceSettingsSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
@@ -122,7 +122,8 @@ struct SpaceSettingsSheet: View {
                     .disabled(savingGeneral || spaceName.trimmingCharacters(in: .whitespaces).isEmpty)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 } else {
-                    LabeledContent("空间类型", value: space.isOrganization ? String(localized: "组织空间") : String(localized: "个人空间"))
+                    LabeledContent(
+                        "空间类型", value: space.isOrganization ? String(localized: "组织空间") : String(localized: "个人空间"))
                     LabeledContent("你的角色", value: space.role.displayName)
                     if !space.description.isEmpty {
                         Text(space.description)
@@ -140,7 +141,9 @@ struct SpaceSettingsSheet: View {
                         dismiss()
                     }
                 } label: {
-                    Label(appState.isSeedingDemo ? String(localized: "正在导入演示旅程…") : String(localized: "一键导入演示旅程"), systemImage: "sparkles")
+                    Label(
+                        appState.isSeedingDemo ? String(localized: "正在导入演示旅程…") : String(localized: "一键导入演示旅程"),
+                        systemImage: "sparkles")
                 }
                 .disabled(appState.isSeedingDemo)
             }
@@ -253,7 +256,8 @@ struct SpaceSettingsSheet: View {
                                 ShareLink(
                                     item: inviteURL,
                                     subject: Text("邀请你加入 OurTrips 空间「\(currentSpace?.name ?? "OurTrips")」"),
-                                    message: Text("点击链接加入「\(currentSpace?.name ?? "OurTrips")」，或在 OurTrips 中输入邀请码 \(inv.code)")
+                                    message: Text(
+                                        "点击链接加入「\(currentSpace?.name ?? "OurTrips")」，或在 OurTrips 中输入邀请码 \(inv.code)")
                                 ) {
                                     Image(systemName: "square.and.arrow.up")
                                 }

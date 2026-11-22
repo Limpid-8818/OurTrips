@@ -399,11 +399,13 @@ struct TripPlaybackOverlayView: View {
                         .lineLimit(1)
 
                     HStack(spacing: 6) {
-                        Text("\(String(localized: "第 \(stop.day) 天")) · \(GeoMath.formatDateZh(stop.dateKey))\(stop.time.map { " \($0)" } ?? "")")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(OTTheme.inkTertiary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
+                        Text(
+                            "\(String(localized: "第 \(stop.day) 天")) · \(GeoMath.formatDateZh(stop.dateKey))\(stop.time.map { " \($0)" } ?? "")"
+                        )
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(OTTheme.inkTertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
                         if engine.isOrganization {
                             Text("· \(stop.moment.authorName)")
@@ -457,7 +459,9 @@ struct TripPlaybackOverlayView: View {
                     .gesture(
                         DragGesture(minimumDistance: 28)
                             .onEnded { value in
-                                guard abs(value.translation.width) > abs(value.translation.height) * 1.25 else { return }
+                                guard abs(value.translation.width) > abs(value.translation.height) * 1.25 else {
+                                    return
+                                }
                                 if value.translation.width < -28 {
                                     engine.stepPhoto(direction: 1)
                                 } else if value.translation.width > 28 {
@@ -518,7 +522,8 @@ struct TripPlaybackOverlayView: View {
 
             // Editorial caption: tight-fitting for short captions, scrollable for multi-line stories
             if !stop.moment.text.isEmpty {
-                let isLongCaption = stop.moment.text.count > (images.isEmpty ? 120 : 54) || stop.moment.text.contains("\n")
+                let isLongCaption =
+                    stop.moment.text.count > (images.isEmpty ? 120 : 54) || stop.moment.text.contains("\n")
                 if isLongCaption {
                     ScrollView(.vertical, showsIndicators: false) {
                         Text(stop.moment.text)
@@ -741,8 +746,13 @@ struct TripPlaybackOverlayView: View {
                     HStack(spacing: 5) {
                         Image(systemName: engine.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 12, weight: .semibold))
-                        Text(engine.isPlaying ? String(localized: "暂停") : (engine.slideIndex >= engine.slides.count - 1 ? String(localized: "重播") : String(localized: "播放")))
-                            .font(.caption.weight(.semibold))
+                        Text(
+                            engine.isPlaying
+                                ? String(localized: "暂停")
+                                : (engine.slideIndex >= engine.slides.count - 1
+                                    ? String(localized: "重播") : String(localized: "播放"))
+                        )
+                        .font(.caption.weight(.semibold))
                     }
                     .fixedSize(horizontal: true, vertical: false)
                 }
@@ -871,8 +881,9 @@ struct TripPlaybackOverlayView: View {
 
                 // Floating scrub preview tooltip above finger
                 if showsTooltip,
-                   let scrubIdx = scrubbingSlideIndex,
-                   engine.slides.indices.contains(scrubIdx) {
+                    let scrubIdx = scrubbingSlideIndex,
+                    engine.slides.indices.contains(scrubIdx)
+                {
                     let tipText = engine.label(for: engine.slides[scrubIdx])
                     let clampedX = max(72, min(barWidth - 72, scrubbingProgressX))
                     Text(tipText)
@@ -1022,10 +1033,12 @@ struct TripPlaybackOverlayView: View {
                         }
                     }
                     .id("stage-\(slide.id)")
-                    .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .scale(scale: 0.94)).combined(with: .offset(y: 18)),
-                        removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .offset(y: -12))
-                    ))
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity.combined(with: .scale(scale: 0.94)).combined(with: .offset(y: 18)),
+                            removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .offset(y: -12))
+                        )
+                    )
                     .animation(.spring(duration: 0.44, bounce: 0.16), value: slide.id)
                     .padding(.horizontal, 22)
                 }
@@ -1313,7 +1326,8 @@ struct TripPlaybackOverlayView: View {
                         Label("重新播放", systemImage: "arrow.counterclockwise")
                             .font(.footnote.weight(.semibold))
                     }
-                    .buttonStyle(OTPrimaryButtonStyle(shape: .capsule, height: 38, horizontalPadding: 12, fullWidth: true))
+                    .buttonStyle(
+                        OTPrimaryButtonStyle(shape: .capsule, height: 38, horizontalPadding: 12, fullWidth: true))
 
                     Button {
                         onExportVideo()
@@ -1321,7 +1335,8 @@ struct TripPlaybackOverlayView: View {
                         Label("导出视频", systemImage: "film")
                             .font(.footnote.weight(.medium))
                     }
-                    .buttonStyle(OTSecondaryButtonStyle(shape: .capsule, height: 38, horizontalPadding: 12, fullWidth: true))
+                    .buttonStyle(
+                        OTSecondaryButtonStyle(shape: .capsule, height: 38, horizontalPadding: 12, fullWidth: true))
                 }
 
                 Button {
@@ -1330,7 +1345,8 @@ struct TripPlaybackOverlayView: View {
                     Text("返回卡片")
                         .font(.footnote.weight(.medium))
                 }
-                .buttonStyle(OTSecondaryButtonStyle(shape: .capsule, height: 34, horizontalPadding: 14, fullWidth: true))
+                .buttonStyle(
+                    OTSecondaryButtonStyle(shape: .capsule, height: 34, horizontalPadding: 14, fullWidth: true))
             }
         }
         .padding(.horizontal, 22)

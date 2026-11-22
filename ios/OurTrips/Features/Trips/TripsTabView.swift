@@ -26,7 +26,8 @@ struct TripsTabView: View {
 
     private var groupedByYear: [(year: String, trips: [TripDTO])] {
         let grouped = Dictionary(grouping: trips) { String($0.startDate.prefix(4)) }
-        return grouped
+        return
+            grouped
             .map { (year: $0.key, trips: $0.value) }
             .sorted { $0.year > $1.year }
     }

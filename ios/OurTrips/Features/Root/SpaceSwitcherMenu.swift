@@ -17,10 +17,12 @@ struct SpaceSwitcherMenu: View {
             if !personal.isEmpty {
                 Section("个人空间") {
                     ForEach(personal) { space in
-                        Toggle(isOn: Binding(
-                            get: { space.slug == current?.slug },
-                            set: { _ in Task { await appState.selectSpace(slug: space.slug) } }
-                        )) {
+                        Toggle(
+                            isOn: Binding(
+                                get: { space.slug == current?.slug },
+                                set: { _ in Task { await appState.selectSpace(slug: space.slug) } }
+                            )
+                        ) {
                             Label(space.name, systemImage: "person.fill")
                         }
                     }
@@ -32,10 +34,12 @@ struct SpaceSwitcherMenu: View {
                     Text("暂无组织，可在空间设置中新建")
                 } else {
                     ForEach(orgs) { space in
-                        Toggle(isOn: Binding(
-                            get: { space.slug == current?.slug },
-                            set: { _ in Task { await appState.selectSpace(slug: space.slug) } }
-                        )) {
+                        Toggle(
+                            isOn: Binding(
+                                get: { space.slug == current?.slug },
+                                set: { _ in Task { await appState.selectSpace(slug: space.slug) } }
+                            )
+                        ) {
                             Label("\(space.name) (\(space.memberCount)人)", systemImage: "person.2.fill")
                         }
                     }
@@ -157,7 +161,8 @@ struct UserAvatarMenu: View {
                         .clipShape(Circle())
                         .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
                 } else {
-                    let initial = String(user.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1)).uppercased()
+                    let initial = String(user.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1))
+                        .uppercased()
                     let avatarColor = Color(hexString: user.avatarColor, fallback: OTTheme.ink)
                     Text(initial.isEmpty ? "?" : initial)
                         .font(.system(size: 16, weight: .bold, design: .rounded))

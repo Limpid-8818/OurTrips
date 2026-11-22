@@ -48,7 +48,7 @@ actor APIClient {
         config.httpShouldSetCookies = false
         config.httpCookieAcceptPolicy = .never
         #if DEBUG
-        UITestSupport.installIfNeeded(on: config)
+            UITestSupport.installIfNeeded(on: config)
         #endif
         self.session = URLSession(configuration: config)
 
@@ -125,22 +125,24 @@ actor APIClient {
 
         guard (200...299).contains(http.statusCode) else {
             if http.statusCode == 401,
-               notifyUnauthorized,
-               let sentAuthHeader,
-               let currentToken = bearerToken,
-               !currentToken.isEmpty,
-               sentAuthHeader == "Bearer \(currentToken)",
-               let handler = onUnauthorized {
+                notifyUnauthorized,
+                let sentAuthHeader,
+                let currentToken = bearerToken,
+                !currentToken.isEmpty,
+                sentAuthHeader == "Bearer \(currentToken)",
+                let handler = onUnauthorized
+            {
                 await handler()
             }
             let serverMsg = (try? decoder.decode(APIErrorBody.self, from: data))?.error
-            let fallback: String = switch http.statusCode {
-            case 401: String(localized: "登录已失效，请重新登录")
-            case 403: String(localized: "没有权限执行此操作")
-            case 404: String(localized: "请求的资源不存在")
-            case 409: String(localized: "数据冲突，请检查输入")
-            default: String(localized: "请求失败（HTTP \(http.statusCode)）")
-            }
+            let fallback: String =
+                switch http.statusCode {
+                case 401: String(localized: "登录已失效，请重新登录")
+                case 403: String(localized: "没有权限执行此操作")
+                case 404: String(localized: "请求的资源不存在")
+                case 409: String(localized: "数据冲突，请检查输入")
+                default: String(localized: "请求失败（HTTP \(http.statusCode)）")
+                }
             throw APIError.http(status: http.statusCode, message: serverMsg ?? fallback)
         }
 
@@ -167,7 +169,9 @@ actor APIClient {
         )
     }
 
-    func register(email: String, name: String, password: String, inviteCode: String?) async throws -> AuthSessionResponse {
+    func register(email: String, name: String, password: String, inviteCode: String?) async throws
+        -> AuthSessionResponse
+    {
         try await request(
             method: "POST",
             path: "/api/auth/register",
@@ -221,7 +225,9 @@ actor APIClient {
         try await request(method: "GET", path: "/api/spaces/\(encodePathSegment(slug))/invites")
     }
 
-    func createInvite(slug: String, role: String, maxUses: Int?, expiresInDays: Int?) async throws -> CreateInviteResponse {
+    func createInvite(slug: String, role: String, maxUses: Int?, expiresInDays: Int?) async throws
+        -> CreateInviteResponse
+    {
         try await request(
             method: "POST",
             path: "/api/spaces/\(encodePathSegment(slug))/invites",
@@ -351,7 +357,8 @@ actor APIClient {
         }
         func appendFile(_ name: String, filename: String, mimeType: String, data: Data) {
             body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
+            body.append(
+                "Content-Disposition: form-data; name=\"\(name)\"; filename=\"\(filename)\"\r\n".data(using: .utf8)!)
             body.append("Content-Type: \(mimeType)\r\n\r\n".data(using: .utf8)!)
             body.append(data)
             body.append("\r\n".data(using: .utf8)!)

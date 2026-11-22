@@ -1,5 +1,4 @@
-/* A check-in's line in a map place's drawer (CheckinEntry.astro). The drawer comes in a
-   partial page, which carries no styles of its own, so the map page imports these. */
+/* A check-in's line in a map place's drawer. */
 
 .checkin-entry {
   display: flex;

@@ -136,15 +136,17 @@ struct InviteArrivalSheet: View {
                 }
             }
 
-            Text(preview.spaceDescription.isEmpty
-                 ? String(localized: "加入后可与成员共享旅行地图、足迹记录、旅程回放与账单统计。")
-                 : preview.spaceDescription)
-                .font(.footnote)
-                .foregroundStyle(OTTheme.inkSecondary)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(OTTheme.inlineFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Text(
+                preview.spaceDescription.isEmpty
+                    ? String(localized: "加入后可与成员共享旅行地图、足迹记录、旅程回放与账单统计。")
+                    : preview.spaceDescription
+            )
+            .font(.footnote)
+            .foregroundStyle(OTTheme.inkSecondary)
+            .lineSpacing(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(OTTheme.inlineFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             if let errorMessage {
                 HStack(spacing: 8) {

@@ -41,14 +41,17 @@ struct PlaceDetailView: View {
                 // Header metadata
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
-                        Label(BuiltInPlaceKind.label(for: livePlace.kind), systemImage: BuiltInPlaceKind.sfSymbol(for: livePlace.kind))
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(OTTheme.colorForPlaceKind(livePlace.kind), in: Capsule())
+                        Label(
+                            BuiltInPlaceKind.label(for: livePlace.kind),
+                            systemImage: BuiltInPlaceKind.sfSymbol(for: livePlace.kind)
+                        )
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(OTTheme.colorForPlaceKind(livePlace.kind), in: Capsule())
 
                         if !livePlace.regionText.isEmpty {
                             Text(livePlace.regionText)
@@ -158,7 +161,9 @@ struct PlaceDetailView: View {
                 }
             }
         }
-        .confirmationDialog("确定删除地点「\(livePlace.name)」吗？（已有记录不会被删除，仅取消地点关联）", isPresented: $confirmDelete, titleVisibility: .visible) {
+        .confirmationDialog(
+            "确定删除地点「\(livePlace.name)」吗？（已有记录不会被删除，仅取消地点关联）", isPresented: $confirmDelete, titleVisibility: .visible
+        ) {
             Button("删除地点", role: .destructive) {
                 Task { await appState.deletePlace(livePlace.id) }
             }

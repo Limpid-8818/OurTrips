@@ -142,7 +142,8 @@ final class MomentDraftSession {
                     detectedTime = true
                 }
                 if let lat = prepared.latitude, let lng = prepared.longitude,
-                   placeId.isEmpty, newPlaceLat.isEmpty, !detectedGPS {
+                    placeId.isEmpty, newPlaceLat.isEmpty, !detectedGPS
+                {
                     creatingPlace = true
                     newPlaceLat = String(format: "%.6f", lat)
                     newPlaceLng = String(format: "%.6f", lng)
@@ -199,8 +200,9 @@ final class MomentDraftSession {
 
     func abandon(api: APIClient) {
         guard lifecycleState != .submitting,
-              lifecycleState != .committed,
-              lifecycleState != .abandoned else {
+            lifecycleState != .committed,
+            lifecycleState != .abandoned
+        else {
             return
         }
         lifecycleState = .abandoned
@@ -222,7 +224,8 @@ final class MomentDraftSession {
 
     func buildCostInfo() -> CostInfo? {
         guard hasCost else { return nil }
-        let items = costItems
+        let items =
+            costItems
             .components(separatedBy: CharacterSet(charactersIn: "、,，\n"))
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -257,9 +260,10 @@ final class MomentDraftSession {
             if creatingPlace {
                 let trimmedName = newPlaceName.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmedName.isEmpty,
-                      let lat = Double(newPlaceLat.trimmingCharacters(in: .whitespaces)),
-                      let lng = Double(newPlaceLng.trimmingCharacters(in: .whitespaces)),
-                      (-90...90).contains(lat), (-180...180).contains(lng) else {
+                    let lat = Double(newPlaceLat.trimmingCharacters(in: .whitespaces)),
+                    let lng = Double(newPlaceLng.trimmingCharacters(in: .whitespaces)),
+                    (-90...90).contains(lat), (-180...180).contains(lng)
+                else {
                     errorMessage = String(localized: "新建地点请填写名称及有效的经纬度（或点击地图选点）")
                     isSaving = false
                     lifecycleState = .editing
@@ -285,7 +289,8 @@ final class MomentDraftSession {
             let parsedCost = buildCostInfo()
 
             if let existing = context.editingMoment {
-                let occurredAtPatch: PatchField<String> = occurredAtModified
+                let occurredAtPatch: PatchField<String> =
+                    occurredAtModified
                     ? .value(resolvedOccurredAtISO())
                     : .unchanged
 
@@ -373,10 +378,12 @@ struct MomentEditorSheet: View {
     private func editorContent(session: MomentDraftSession) -> some View {
         @Bindable var draft = session
         let isEditing = session.isEditing
-        let currencies = builtInCurrencies.contains(draft.costCurrency)
+        let currencies =
+            builtInCurrencies.contains(draft.costCurrency)
             ? builtInCurrencies
             : [draft.costCurrency] + builtInCurrencies
-        let showsOriginalTZ = draft.occurredAtTimeZone.secondsFromGMT(for: draft.occurredAt)
+        let showsOriginalTZ =
+            draft.occurredAtTimeZone.secondsFromGMT(for: draft.occurredAt)
             != TimeZone.current.secondsFromGMT(for: draft.occurredAt)
         let occurredAtBinding = Binding<Date>(
             get: { draft.occurredAt },
@@ -431,7 +438,9 @@ struct MomentEditorSheet: View {
                                 }
                                 .foregroundStyle(OTTheme.inkSecondary)
                                 .frame(width: 82, height: 82)
-                                .background(OTTheme.inlineFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(
+                                    OTTheme.inlineFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .strokeBorder(OTTheme.border, style: StrokeStyle(lineWidth: 1, dash: [4]))
@@ -441,9 +450,11 @@ struct MomentEditorSheet: View {
 
                             ForEach(draft.uploadedMedia) { item in
                                 ZStack(alignment: .topTrailing) {
-                                    AuthenticatedImageView(path: item.thumbUrl, mimeTypeHint: item.mimeType, contentMode: .fill)
-                                        .frame(width: 82, height: 82)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    AuthenticatedImageView(
+                                        path: item.thumbUrl, mimeTypeHint: item.mimeType, contentMode: .fill
+                                    )
+                                    .frame(width: 82, height: 82)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                                     Button {
                                         draft.removeMedia(item, api: appState.api)
@@ -576,7 +587,10 @@ struct MomentEditorSheet: View {
                         }
                         .pickerStyle(.segmented)
 
-                        TextField(draft.costKind == .food ? String(localized: "菜品 / 关键词（顿号分隔）") : String(localized: "项目 / 关键词（顿号分隔）"), text: $draft.costItems)
+                        TextField(
+                            draft.costKind == .food
+                                ? String(localized: "菜品 / 关键词（顿号分隔）") : String(localized: "项目 / 关键词（顿号分隔）"),
+                            text: $draft.costItems)
 
                         HStack(spacing: 8) {
                             Picker("币种", selection: $draft.costCurrency) {

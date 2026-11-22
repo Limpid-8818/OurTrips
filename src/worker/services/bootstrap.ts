@@ -136,12 +136,12 @@ const SCHEMA_STATEMENTS = [
     no_route INTEGER NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL
   )`,
-]
+];
 
-const initializedDbs = new WeakSet<D1Database>()
+const initializedDbs = new WeakSet<D1Database>();
 
 export async function ensureSchema(db: D1Database): Promise<void> {
-  if (initializedDbs.has(db)) return
-  await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)))
-  initializedDbs.add(db)
+  if (initializedDbs.has(db)) return;
+  await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
+  initializedDbs.add(db);
 }

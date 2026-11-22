@@ -6,7 +6,7 @@ struct CityBoundary: Identifiable, Sendable {
     let id: String
     let name: String
     let shortName: String
-    let polygons: [[[(Double, Double)]]] // [polygon][ring][(lng, lat)]
+    let polygons: [[[(Double, Double)]]]  // [polygon][ring][(lng, lat)]
     let west: Double
     let south: Double
     let east: Double
@@ -108,7 +108,8 @@ final class CityRegionsStore {
         var bestDist = 0.1
         for city in cities {
             guard lng >= city.west - bestDist, lng <= city.east + bestDist,
-                  lat >= city.south - bestDist, lat <= city.north + bestDist else {
+                lat >= city.south - bestDist, lat <= city.north + bestDist
+            else {
                 continue
             }
             for poly in city.polygons {
@@ -162,8 +163,9 @@ final class CityRegionsStore {
 
     private nonisolated static func parseBundledCities() -> [CityBoundary] {
         guard let url = Bundle.main.url(forResource: "cities", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let raw = try? JSONDecoder().decode(RawFeatureCollection.self, from: data) else {
+            let data = try? Data(contentsOf: url),
+            let raw = try? JSONDecoder().decode(RawFeatureCollection.self, from: data)
+        else {
             return []
         }
 
@@ -192,16 +194,17 @@ final class CityRegionsStore {
             }
             guard west.isFinite else { continue }
 
-            result.append(CityBoundary(
-                id: feature.properties.id,
-                name: feature.properties.name,
-                shortName: GeoMath.stripCitySuffix(feature.properties.name),
-                polygons: polys,
-                west: west,
-                south: south,
-                east: east,
-                north: north
-            ))
+            result.append(
+                CityBoundary(
+                    id: feature.properties.id,
+                    name: feature.properties.name,
+                    shortName: GeoMath.stripCitySuffix(feature.properties.name),
+                    polygons: polys,
+                    west: west,
+                    south: south,
+                    east: east,
+                    north: north
+                ))
         }
         return result
     }

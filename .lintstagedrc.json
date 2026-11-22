@@ -1,0 +1,10 @@
+{
+  "*.{js,mjs,cjs,ts,tsx,css,json}": [
+    "biome check --write --no-errors-on-unmatched"
+  ],
+  "*.swift": ["node ./scripts/check-ios-quality.mjs --write"],
+  "*.md": [
+    "markdownlint-cli2 --fix",
+    "bash ./scripts/check-horizontal-rules.sh"
+  ]
+}

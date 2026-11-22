@@ -26,8 +26,8 @@ struct TripDetailView: View {
     private var tripBills: [BillDTO] {
         (appState.snapshot?.bills ?? [])
             .filter { bill in
-                bill.tripId == liveTrip.id ||
-                (bill.tripId == nil && bill.dateKey >= liveTrip.startDate && bill.dateKey <= liveTrip.endDate)
+                bill.tripId == liveTrip.id
+                    || (bill.tripId == nil && bill.dateKey >= liveTrip.startDate && bill.dateKey <= liveTrip.endDate)
             }
             .sorted { $0.occurredAt < $1.occurredAt }
     }
@@ -94,7 +94,8 @@ struct TripDetailView: View {
         for b in tripBills {
             byDay[b.dateKey, default: []].append(.bill(b))
         }
-        return byDay
+        return
+            byDay
             .map { (dateKey: $0.key, items: $0.value.sorted { $0.occurredAt < $1.occurredAt }) }
             .sorted { $0.dateKey < $1.dateKey }
     }
@@ -154,13 +155,15 @@ struct TripDetailView: View {
                                 // Centered day capsule
                                 HStack {
                                     Spacer()
-                                    Text("\(GeoMath.formatDateZh(day.dateKey)) · \(GeoMath.weekdayShortZh(day.dateKey))")
-                                        .font(.caption2.monospaced().weight(.medium))
-                                        .foregroundStyle(OTTheme.inkSecondary)
-                                        .lineLimit(1)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 5)
-                                        .background(OTTheme.bubbleFill, in: Capsule())
+                                    Text(
+                                        "\(GeoMath.formatDateZh(day.dateKey)) · \(GeoMath.weekdayShortZh(day.dateKey))"
+                                    )
+                                    .font(.caption2.monospaced().weight(.medium))
+                                    .foregroundStyle(OTTheme.inkSecondary)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 5)
+                                    .background(OTTheme.bubbleFill, in: Capsule())
                                     Spacer()
                                 }
                                 .padding(.top, 8)
@@ -179,7 +182,8 @@ struct TripDetailView: View {
                                                 appState.openPlaceOnMap(pid)
                                             },
                                             onPlayFromHere: {
-                                                appState.startTripPlayback(tripId: liveTrip.id, startIndex: stopIdx, startMomentId: m.id)
+                                                appState.startTripPlayback(
+                                                    tripId: liveTrip.id, startIndex: stopIdx, startMomentId: m.id)
                                             }
                                         )
                                     case .bill(let b):
@@ -257,7 +261,9 @@ struct TripDetailView: View {
                 }
             }
         }
-        .confirmationDialog("确定删除旅程「\(liveTrip.title)」吗？（记录不会被删除）", isPresented: $confirmDeleteTrip, titleVisibility: .visible) {
+        .confirmationDialog(
+            "确定删除旅程「\(liveTrip.title)」吗？（记录不会被删除）", isPresented: $confirmDeleteTrip, titleVisibility: .visible
+        ) {
             Button("删除旅程", role: .destructive) {
                 Task {
                     await appState.deleteTrip(liveTrip.id)
@@ -275,22 +281,24 @@ struct TripDetailView: View {
             ("\(tripMoments.count)", String(localized: "条"), String(localized: "\(liveTrip.photoCount) 照片")),
         ]
         if liveTrip.totalKm > 0 {
-            items.append((
-                Int(liveTrip.totalKm.rounded()).formatted(),
-                "km",
-                liveTrip.drivingKm > 0
-                    ? String(localized: "驾车 \(Int(liveTrip.drivingKm.rounded())) km")
-                    : String(localized: "总里程")
-            ))
+            items.append(
+                (
+                    Int(liveTrip.totalKm.rounded()).formatted(),
+                    "km",
+                    liveTrip.drivingKm > 0
+                        ? String(localized: "驾车 \(Int(liveTrip.drivingKm.rounded())) km")
+                        : String(localized: "总里程")
+                ))
         }
         if let primarySpend {
-            items.append((
-                GeoMath.formatCurrency(primarySpend.total, currency: primarySpend.currency),
-                "",
-                spendingTotals.count > 1
-                    ? String(localized: "\(spendingTotals.count) 币种")
-                    : String(localized: "花销")
-            ))
+            items.append(
+                (
+                    GeoMath.formatCurrency(primarySpend.total, currency: primarySpend.currency),
+                    "",
+                    spendingTotals.count > 1
+                        ? String(localized: "\(spendingTotals.count) 币种")
+                        : String(localized: "花销")
+                ))
         }
 
         return HStack(spacing: 0) {
@@ -352,7 +360,8 @@ struct TripDetailView: View {
                         Label("追加记录", systemImage: "plus")
                             .font(.subheadline.weight(.semibold))
                     }
-                    .buttonStyle(OTPrimaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
+                    .buttonStyle(
+                        OTPrimaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
                 } else {
                     Button {
                         appState.openNewMoment(defaultTripId: liveTrip.id)
@@ -360,7 +369,8 @@ struct TripDetailView: View {
                         Label("追加记录", systemImage: "plus")
                             .font(.subheadline.weight(.semibold))
                     }
-                    .buttonStyle(OTSecondaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
+                    .buttonStyle(
+                        OTSecondaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
                 }
 
                 Button {
@@ -369,7 +379,8 @@ struct TripDetailView: View {
                     Label("记花销", systemImage: "yensign.circle")
                         .font(.subheadline.weight(.medium))
                 }
-                .buttonStyle(OTSecondaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
+                .buttonStyle(
+                    OTSecondaryButtonStyle(shape: .rounded(12), height: 40, horizontalPadding: 10, fullWidth: true))
             }
 
             HStack(spacing: 8) {
@@ -380,7 +391,8 @@ struct TripDetailView: View {
                         Label("地图路线", systemImage: "map")
                             .font(.caption.weight(.medium))
                     }
-                    .buttonStyle(OTSecondaryButtonStyle(shape: .capsule, height: 32, horizontalPadding: 10, fullWidth: true))
+                    .buttonStyle(
+                        OTSecondaryButtonStyle(shape: .capsule, height: 32, horizontalPadding: 10, fullWidth: true))
                 }
 
                 Button {
@@ -396,7 +408,9 @@ struct TripDetailView: View {
                     }
                     .font(.caption.weight(.medium))
                 }
-                .buttonStyle(OTSecondaryButtonStyle(shape: .capsule, height: 32, horizontalPadding: 10, fullWidth: true))
+                .buttonStyle(
+                    OTSecondaryButtonStyle(shape: .capsule, height: 32, horizontalPadding: 10, fullWidth: true)
+                )
                 .disabled(appState.isSyncingRoutes)
             }
         }

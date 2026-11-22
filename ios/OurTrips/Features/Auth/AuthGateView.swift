@@ -97,11 +97,13 @@ struct AuthGateView: View {
                                     .padding(.vertical, 2)
                                     .background(OTTheme.accent.opacity(0.12), in: Capsule())
                             }
-                            Text(invitePreview.spaceDescription.isEmpty
-                                 ? String(localized: "登录或注册后将自动加入该组织空间，共同查看与编辑旅程。")
-                                 : invitePreview.spaceDescription)
-                                .font(.caption)
-                                .foregroundStyle(OTTheme.inkSecondary)
+                            Text(
+                                invitePreview.spaceDescription.isEmpty
+                                    ? String(localized: "登录或注册后将自动加入该组织空间，共同查看与编辑旅程。")
+                                    : invitePreview.spaceDescription
+                            )
+                            .font(.caption)
+                            .foregroundStyle(OTTheme.inkSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
@@ -139,8 +141,12 @@ struct AuthGateView: View {
                             .buttonStyle(.plain)
                         }
                         .padding(12)
-                        .background(OTTheme.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(OTTheme.warn.opacity(0.28)))
+                        .background(
+                            OTTheme.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(
+                                OTTheme.warn.opacity(0.28)))
                     } else if !appState.hasUsers {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("首次初始化")
@@ -167,7 +173,8 @@ struct AuthGateView: View {
                             }
                             .foregroundStyle(OTTheme.danger)
                             .padding(10)
-                            .background(OTTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .background(
+                                OTTheme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         }
 
                         if mode == .register {
@@ -190,13 +197,19 @@ struct AuthGateView: View {
                         }
 
                         LabeledField(title: String(localized: "密码")) {
-                            SecureField(mode == .register ? String(localized: "至少 6 位密码") : String(localized: "输入密码"), text: $password)
-                                .textContentType(mode == .register ? .newPassword : .password)
-                                .accessibilityIdentifier("auth.passwordField")
+                            SecureField(
+                                mode == .register ? String(localized: "至少 6 位密码") : String(localized: "输入密码"),
+                                text: $password
+                            )
+                            .textContentType(mode == .register ? .newPassword : .password)
+                            .accessibilityIdentifier("auth.passwordField")
                         }
 
                         if mode == .register || showLoginInviteField || !inviteCode.isEmpty {
-                            LabeledField(title: mode == .register ? String(localized: "组织邀请码（可选）") : String(localized: "组织邀请码（登录后自动加入）")) {
+                            LabeledField(
+                                title: mode == .register
+                                    ? String(localized: "组织邀请码（可选）") : String(localized: "组织邀请码（登录后自动加入）")
+                            ) {
                                 HStack(spacing: 8) {
                                     TextField("例如：ABCD1234", text: $inviteCode)
                                         .font(.body.monospaced())
@@ -204,7 +217,8 @@ struct AuthGateView: View {
                                         .autocorrectionDisabled()
                                         .accessibilityIdentifier("auth.inviteCodeField")
                                         .onChange(of: inviteCode) { _, newVal in
-                                            let extracted = DeepLinkRouter.extractInviteCode(from: newVal, origin: appState.serverOrigin)
+                                            let extracted = DeepLinkRouter.extractInviteCode(
+                                                from: newVal, origin: appState.serverOrigin)
                                             if extracted != newVal {
                                                 inviteCode = extracted
                                                 return
@@ -253,12 +267,19 @@ struct AuthGateView: View {
                                     Image(systemName: "lock.fill")
                                         .font(.caption.weight(.semibold))
                                 }
-                                Text(isSubmitting ? String(localized: "处理中…") : (mode == .register ? String(localized: "注册并进入空间") : String(localized: "登录")))
-                                    .font(.subheadline.weight(.semibold))
+                                Text(
+                                    isSubmitting
+                                        ? String(localized: "处理中…")
+                                        : (mode == .register ? String(localized: "注册并进入空间") : String(localized: "登录"))
+                                )
+                                .font(.subheadline.weight(.semibold))
                             }
                         }
                         .buttonStyle(OTPrimaryButtonStyle(shape: .rounded(14), height: 46, fullWidth: true))
-                        .disabled(isSubmitting || email.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty || (mode == .register && name.trimmingCharacters(in: .whitespaces).isEmpty))
+                        .disabled(
+                            isSubmitting || email.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty
+                                || (mode == .register && name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        )
                         .accessibilityIdentifier("auth.submitButton")
                         .padding(.top, 4)
 

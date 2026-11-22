@@ -184,9 +184,12 @@ struct MapSettingsSheet: View {
                                     Image(systemName: "cloud.fog")
                                         .font(.caption)
                                         .foregroundStyle(OTTheme.accent)
-                                    Text(String(localized: "已点亮 \(fogResult.provincesCount) 省 · \(fogResult.citiesCount) 城"))
-                                        .font(.caption.monospaced())
-                                        .foregroundStyle(OTTheme.inkSecondary)
+                                    Text(
+                                        String(
+                                            localized: "已点亮 \(fogResult.provincesCount) 省 · \(fogResult.citiesCount) 城")
+                                    )
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(OTTheme.inkSecondary)
                                     Spacer()
                                 }
                                 .padding(.horizontal, 14)
@@ -305,7 +308,9 @@ struct MapSettingsSheet: View {
                             HStack(spacing: 6) {
                                 Link("© Mapbox", destination: URL(string: "https://www.mapbox.com/about/maps/")!)
                                 Text("·")
-                                Link("© OpenStreetMap", destination: URL(string: "https://www.openstreetmap.org/copyright/")!)
+                                Link(
+                                    "© OpenStreetMap",
+                                    destination: URL(string: "https://www.openstreetmap.org/copyright/")!)
                                 Spacer()
                             }
                             .font(.caption2)

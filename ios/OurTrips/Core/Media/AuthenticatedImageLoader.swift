@@ -31,7 +31,7 @@ actor AuthenticatedImageLoader {
         config.httpCookieAcceptPolicy = .never
         config.urlCache = nil
         #if DEBUG
-        UITestSupport.installIfNeeded(on: config)
+            UITestSupport.installIfNeeded(on: config)
         #endif
         self.session = URLSession(configuration: config)
         memoryImages.countLimit = 220
@@ -145,7 +145,8 @@ actor AuthenticatedImageLoader {
             }
 
             guard let (data, response) = try? await session.data(for: req),
-                  let http = response as? HTTPURLResponse else {
+                let http = response as? HTTPURLResponse
+            else {
                 return nil
             }
 
@@ -159,8 +160,9 @@ actor AuthenticatedImageLoader {
             }
 
             let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? mimeTypeHint ?? "").lowercased()
-            let looksSVG = contentType.contains("svg") ||
-                (String(data: data.prefix(200), encoding: .utf8)?.contains("<svg") == true)
+            let looksSVG =
+                contentType.contains("svg")
+                || (String(data: data.prefix(200), encoding: .utf8)?.contains("<svg") == true)
 
             try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
 
@@ -259,13 +261,13 @@ private struct SVGCanvasWebView: UIViewRepresentable {
     func updateUIView(_ webView: WKWebView, context: Context) {
         let fit = contentMode == .fill ? "cover" : "contain"
         let html = """
-        <!doctype html>
-        <html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-        <style>
-        html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;}
-        svg{width:100%;height:100%;object-fit:\(fit);display:block;}
-        </style></head><body>\(svgMarkup)</body></html>
-        """
+            <!doctype html>
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+            <style>
+            html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;}
+            svg{width:100%;height:100%;object-fit:\(fit);display:block;}
+            </style></head><body>\(svgMarkup)</body></html>
+            """
         webView.loadHTMLString(html, baseURL: nil)
     }
 }

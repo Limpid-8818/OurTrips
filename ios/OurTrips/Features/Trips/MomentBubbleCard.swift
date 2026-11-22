@@ -108,7 +108,8 @@ struct CostChipsView: View {
 
             if let amount = cost.amount, amount > 0 {
                 let formattedAmount = GeoMath.formatCurrency(amount, currency: cost.currency)
-                let label = (cost.people ?? 1) > 1
+                let label =
+                    (cost.people ?? 1) > 1
                     ? String(localized: "\(formattedAmount) / \(cost.people!)人")
                     : formattedAmount
                 Text(label)
@@ -240,13 +241,16 @@ struct TripChatMomentBubble: View {
                 .padding(.top, moment.media.isEmpty && !isOrganization ? 10 : 2)
                 .padding(.bottom, 10)
             }
-            .background(OTTheme.bubbleFill, in: UnevenRoundedRectangle(
-                topLeadingRadius: 18,
-                bottomLeadingRadius: 18,
-                bottomTrailingRadius: 5,
-                topTrailingRadius: 18,
-                style: .continuous
-            ))
+            .background(
+                OTTheme.bubbleFill,
+                in: UnevenRoundedRectangle(
+                    topLeadingRadius: 18,
+                    bottomLeadingRadius: 18,
+                    bottomTrailingRadius: 5,
+                    topTrailingRadius: 18,
+                    style: .continuous
+                )
+            )
             .frame(maxWidth: 340, alignment: .trailing)
         }
         .confirmationDialog("确定删除这条记录吗？", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -280,11 +284,13 @@ struct BillContentBody: View {
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 8)
-                Text("\(bill.kind == .refund ? "+" : "-")\(GeoMath.formatCurrency(bill.amount, currency: bill.currency))")
-                    .font(.subheadline.monospaced().weight(.semibold))
-                    .foregroundStyle(bill.kind == .refund ? OTTheme.good : OTTheme.ink)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                Text(
+                    "\(bill.kind == .refund ? "+" : "-")\(GeoMath.formatCurrency(bill.amount, currency: bill.currency))"
+                )
+                .font(.subheadline.monospaced().weight(.semibold))
+                .foregroundStyle(bill.kind == .refund ? OTTheme.good : OTTheme.ink)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
 
             if !bill.note.isEmpty {
@@ -347,13 +353,16 @@ struct TripChatBillBubble: View {
             )
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(OTTheme.surface, in: UnevenRoundedRectangle(
-                topLeadingRadius: 16,
-                bottomLeadingRadius: 4,
-                bottomTrailingRadius: 16,
-                topTrailingRadius: 16,
-                style: .continuous
-            ))
+            .background(
+                OTTheme.surface,
+                in: UnevenRoundedRectangle(
+                    topLeadingRadius: 16,
+                    bottomLeadingRadius: 4,
+                    bottomTrailingRadius: 16,
+                    topTrailingRadius: 16,
+                    style: .continuous
+                )
+            )
             .overlay(
                 UnevenRoundedRectangle(
                     topLeadingRadius: 16,

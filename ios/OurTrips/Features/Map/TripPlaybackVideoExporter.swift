@@ -10,8 +10,8 @@ import UIKit
 import WebKit
 
 #if canImport(MapboxMaps)
-import MapboxCommon
-@_spi(Restricted) import MapboxMaps
+    import MapboxCommon
+    @_spi(Restricted) import MapboxMaps
 #endif
 
 // MARK: - Video Export Configuration & Output Models
@@ -321,21 +321,25 @@ struct TripVideoPlan: Sendable {
             let fromStop = builtStops[idx - 1]
             let toStop = builtStops[idx]
             guard let fromPlace = fromStop.place, let toPlace = toStop.place else {
-                builtLegs.append(PlaybackLeg(fromStopIndex: idx - 1, toStopIndex: idx, mode: .car, line: .empty, distanceKm: 0, headingDegrees: 0))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1, toStopIndex: idx, mode: .car, line: .empty, distanceKm: 0,
+                        headingDegrees: 0))
                 continue
             }
             let fromCoord = CLLocationCoordinate2D(latitude: fromPlace.latitude, longitude: fromPlace.longitude)
             let toCoord = CLLocationCoordinate2D(latitude: toPlace.latitude, longitude: toPlace.longitude)
 
             if fromPlace.id == toPlace.id {
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: .car,
-                    line: PlaybackMeasuredLine(coordinates: [fromCoord]),
-                    distanceKm: 0,
-                    headingDegrees: 0
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: .car,
+                        line: PlaybackMeasuredLine(coordinates: [fromCoord]),
+                        distanceKm: 0,
+                        headingDegrees: 0
+                    ))
                 continue
             }
 
@@ -344,34 +348,38 @@ struct TripVideoPlan: Sendable {
             if let seg = segLookup[key] {
                 var coords = GeoMath.coordinates(from: seg)
                 if coords.count < 2 {
-                    coords = (seg.mode == .plane || seg.mode == .ferry)
+                    coords =
+                        (seg.mode == .plane || seg.mode == .ferry)
                         ? GeoMath.greatCircleArc(from: fromCoord, to: toCoord)
                         : [fromCoord, toCoord]
                 }
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: seg.mode,
-                    line: PlaybackMeasuredLine(coordinates: coords),
-                    distanceKm: seg.distanceKm > 0 ? seg.distanceKm : dist,
-                    headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: seg.mode,
+                        line: PlaybackMeasuredLine(coordinates: coords),
+                        distanceKm: seg.distanceKm > 0 ? seg.distanceKm : dist,
+                        headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
+                    ))
                 if seg.mode == .car {
                     totalDrivingSec += seg.durationSec > 0 ? seg.durationSec : (dist / 75.0) * 3600.0
                 }
             } else {
                 let mode = straightLookup[key] ?? (dist > 1100 ? .plane : .car)
-                let coords: [CLLocationCoordinate2D] = (mode == .plane || mode == .ferry)
+                let coords: [CLLocationCoordinate2D] =
+                    (mode == .plane || mode == .ferry)
                     ? GeoMath.greatCircleArc(from: fromCoord, to: toCoord)
                     : [fromCoord, toCoord]
-                builtLegs.append(PlaybackLeg(
-                    fromStopIndex: idx - 1,
-                    toStopIndex: idx,
-                    mode: mode,
-                    line: PlaybackMeasuredLine(coordinates: coords),
-                    distanceKm: dist,
-                    headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
-                ))
+                builtLegs.append(
+                    PlaybackLeg(
+                        fromStopIndex: idx - 1,
+                        toStopIndex: idx,
+                        mode: mode,
+                        line: PlaybackMeasuredLine(coordinates: coords),
+                        distanceKm: dist,
+                        headingDegrees: GeoMath.bearingDegrees(from: fromCoord, to: toCoord)
+                    ))
                 if mode == .car {
                     totalDrivingSec += (dist / 75.0) * 3600.0
                 }
@@ -415,13 +423,14 @@ struct TripVideoPlan: Sendable {
         var cursor: Double = 0
 
         let introDur = introDuration / clampedSpeed
-        segments.append(TripVideoTimelineSegment(
-            slide: .intro,
-            startTime: cursor,
-            duration: introDur,
-            arrivalDelay: 0,
-            arrivalLegIndex: nil
-        ))
+        segments.append(
+            TripVideoTimelineSegment(
+                slide: .intro,
+                startTime: cursor,
+                duration: introDur,
+                arrivalDelay: 0,
+                arrivalLegIndex: nil
+            ))
         chapters.append(TripVideoChapter(id: "intro", seconds: 0, title: trip.title))
         cursor += introDur
 
@@ -429,47 +438,53 @@ struct TripVideoPlan: Sendable {
         for stop in builtStops {
             if lastRecordedDay != stop.day {
                 let dateLabel = "\(GeoMath.formatDateZh(stop.dateKey)) \(GeoMath.weekdayShortZh(stop.dateKey))"
-                chapters.append(TripVideoChapter(
-                    id: "day-\(stop.day)-\(stop.stopIndex)",
-                    seconds: Int(cursor.rounded(.down)),
-                    title: "\(String(localized: "第 \(stop.day) 天")) · \(dateLabel)"
-                ))
+                chapters.append(
+                    TripVideoChapter(
+                        id: "day-\(stop.day)-\(stop.stopIndex)",
+                        seconds: Int(cursor.rounded(.down)),
+                        title: "\(String(localized: "第 \(stop.day) 天")) · \(dateLabel)"
+                    ))
                 lastRecordedDay = stop.day
             }
 
-            let hasArrivalLeg = stop.stopIndex > 0
+            let hasArrivalLeg =
+                stop.stopIndex > 0
                 && builtLegs.indices.contains(stop.stopIndex - 1)
                 && !builtLegs[stop.stopIndex - 1].isZeroLength
-            let arrivalDur: Double = if hasArrivalLeg {
-                legDuration(distanceKm: builtLegs[stop.stopIndex - 1].distanceKm) / clampedSpeed
-            } else {
-                0
-            }
+            let arrivalDur: Double =
+                if hasArrivalLeg {
+                    legDuration(distanceKm: builtLegs[stop.stopIndex - 1].distanceKm) / clampedSpeed
+                } else {
+                    0
+                }
             let baseDur = baseStopDuration(for: stop) / clampedSpeed
             let totalStopDur = arrivalDur + baseDur
 
-            segments.append(TripVideoTimelineSegment(
-                slide: .stop(stopIndex: stop.stopIndex),
-                startTime: cursor,
-                duration: totalStopDur,
-                arrivalDelay: arrivalDur,
-                arrivalLegIndex: hasArrivalLeg ? (stop.stopIndex - 1) : nil
-            ))
+            segments.append(
+                TripVideoTimelineSegment(
+                    slide: .stop(stopIndex: stop.stopIndex),
+                    startTime: cursor,
+                    duration: totalStopDur,
+                    arrivalDelay: arrivalDur,
+                    arrivalLegIndex: hasArrivalLeg ? (stop.stopIndex - 1) : nil
+                ))
             cursor += totalStopDur
         }
 
-        chapters.append(TripVideoChapter(
-            id: "summary",
-            seconds: Int(cursor.rounded(.down)),
-            title: String(localized: "旅程回顾")
-        ))
-        segments.append(TripVideoTimelineSegment(
-            slide: .summary,
-            startTime: cursor,
-            duration: summaryHoldDuration,
-            arrivalDelay: 0,
-            arrivalLegIndex: nil
-        ))
+        chapters.append(
+            TripVideoChapter(
+                id: "summary",
+                seconds: Int(cursor.rounded(.down)),
+                title: String(localized: "旅程回顾")
+            ))
+        segments.append(
+            TripVideoTimelineSegment(
+                slide: .summary,
+                startTime: cursor,
+                duration: summaryHoldDuration,
+                arrivalDelay: 0,
+                arrivalLegIndex: nil
+            ))
         cursor += summaryHoldDuration
 
         // Summary stats
@@ -484,7 +499,8 @@ struct TripVideoPlan: Sendable {
         if trip.drivingKm > 0 {
             stats.append((Int(trip.drivingKm.rounded()).formatted(), String(localized: "公里自驾")))
             if drivingHours >= 0.1 {
-                let hrText = abs(drivingHours - drivingHours.rounded()) < 0.05
+                let hrText =
+                    abs(drivingHours - drivingHours.rounded()) < 0.05
                     ? "\(Int(drivingHours.rounded()))"
                     : String(format: "%.1f", drivingHours)
                 stats.append((hrText, String(localized: "小时车程")))
@@ -587,335 +603,345 @@ private struct ExternalMapFrame: @unchecked Sendable {
 }
 
 #if canImport(MapboxMaps)
-@MainActor
-private final class MapboxSnapshot3DBackend {
-    private let snapshotter: Snapshotter
-    private let canvasSize: CGSize
-    private let scale: CGFloat = 2.0
-    private let mapSettings: MapSettings
-    private let appearance: TripVideoAppearance
-    private let systemDark: Bool
-    private let isMapDark: Bool
-    private let fogWeights: [String: Int]
-    private let showFog: Bool
-    private var isCancelled = false
+    @MainActor
+    private final class MapboxSnapshot3DBackend {
+        private let snapshotter: Snapshotter
+        private let canvasSize: CGSize
+        private let scale: CGFloat = 2.0
+        private let mapSettings: MapSettings
+        private let appearance: TripVideoAppearance
+        private let systemDark: Bool
+        private let isMapDark: Bool
+        private let fogWeights: [String: Int]
+        private let showFog: Bool
+        private var isCancelled = false
 
-    private static let citiesGeoJSONURL: URL? = Bundle.main.url(forResource: "cities", withExtension: "json")
+        private static let citiesGeoJSONURL: URL? = Bundle.main.url(forResource: "cities", withExtension: "json")
 
-    init(
-        canvasSize: CGSize,
-        token: String,
-        mapSettings: MapSettings,
-        appearance: TripVideoAppearance,
-        systemDark: Bool,
-        isMapDark: Bool,
-        fogWeights: [String: Int],
-        showFog: Bool
-    ) {
-        MapboxTravelMapView.configureLocalizationIfNeeded()
-        if MapboxOptions.accessToken != token {
-            MapboxOptions.accessToken = token
-        }
-
-        self.canvasSize = canvasSize
-        self.mapSettings = mapSettings
-        self.appearance = appearance
-        self.systemDark = systemDark
-        self.isMapDark = isMapDark
-        self.fogWeights = fogWeights
-        self.showFog = showFog
-
-        let pointSize = CGSize(
-            width: max(1, (canvasSize.width / scale).rounded()),
-            height: max(1, (canvasSize.height / scale).rounded())
-        )
-        let options = MapSnapshotOptions(
-            size: pointSize,
-            pixelRatio: scale,
-            showsLogo: false,
-            showsAttribution: false
-        )
-        self.snapshotter = Snapshotter(options: options)
-    }
-
-    func cancel() {
-        isCancelled = true
-        snapshotter.cancel()
-    }
-
-    private var resolvedMapStyle: MapStyle {
-        let darkOverride: Bool? = switch appearance {
-        case .auto: nil
-        case .light: false
-        case .dark: true
-        }
-
-        switch mapSettings.style {
-        case .classic:
-            let dark = darkOverride ?? systemDark
-            return dark ? .dark : .light
-        case .standard, .faded, .monochrome:
-            let theme: StandardTheme = switch mapSettings.style {
-            case .standard, .classic: .default
-            case .faded: .faded
-            case .monochrome: .monochrome
+        init(
+            canvasSize: CGSize,
+            token: String,
+            mapSettings: MapSettings,
+            appearance: TripVideoAppearance,
+            systemDark: Bool,
+            isMapDark: Bool,
+            fogWeights: [String: Int],
+            showFog: Bool
+        ) {
+            MapboxTravelMapView.configureLocalizationIfNeeded()
+            if MapboxOptions.accessToken != token {
+                MapboxOptions.accessToken = token
             }
-            let preset: StandardLightPreset
-            if let darkOverride {
-                preset = darkOverride ? .night : .day
-            } else {
-                switch mapSettings.light.resolve(systemDark: systemDark) {
-                case .day: preset = .day
-                case .dawn: preset = .dawn
-                case .dusk: preset = .dusk
-                case .night: preset = .night
+
+            self.canvasSize = canvasSize
+            self.mapSettings = mapSettings
+            self.appearance = appearance
+            self.systemDark = systemDark
+            self.isMapDark = isMapDark
+            self.fogWeights = fogWeights
+            self.showFog = showFog
+
+            let pointSize = CGSize(
+                width: max(1, (canvasSize.width / scale).rounded()),
+                height: max(1, (canvasSize.height / scale).rounded())
+            )
+            let options = MapSnapshotOptions(
+                size: pointSize,
+                pixelRatio: scale,
+                showsLogo: false,
+                showsAttribution: false
+            )
+            self.snapshotter = Snapshotter(options: options)
+        }
+
+        func cancel() {
+            isCancelled = true
+            snapshotter.cancel()
+        }
+
+        private var resolvedMapStyle: MapStyle {
+            let darkOverride: Bool? =
+                switch appearance {
+                case .auto: nil
+                case .light: false
+                case .dark: true
+                }
+
+            switch mapSettings.style {
+            case .classic:
+                let dark = darkOverride ?? systemDark
+                return dark ? .dark : .light
+            case .standard, .faded, .monochrome:
+                let theme: StandardTheme =
+                    switch mapSettings.style {
+                    case .standard, .classic: .default
+                    case .faded: .faded
+                    case .monochrome: .monochrome
+                    }
+                let preset: StandardLightPreset
+                if let darkOverride {
+                    preset = darkOverride ? .night : .day
+                } else {
+                    switch mapSettings.light.resolve(systemDark: systemDark) {
+                    case .day: preset = .day
+                    case .dawn: preset = .dawn
+                    case .dusk: preset = .dusk
+                    case .night: preset = .night
+                    }
+                }
+                return .standard(
+                    theme: theme,
+                    lightPreset: preset,
+                    showPointOfInterestLabels: mapSettings.showPOIs,
+                    showTransitLabels: mapSettings.showTransit,
+                    showRoadLabels: mapSettings.showRoads,
+                    showPedestrianRoads: false,
+                    show3dObjects: mapSettings.showBuildings,
+                    showLandmarkIconLabels: mapSettings.showLandmarks,
+                    showLandmarkIcons: mapSettings.showLandmarks
+                )
+            }
+        }
+
+        /// Loads the Mapbox 3D style, configures projection/fog/localization, and runs a quick warmup frame.
+        func prepare(initialCamera: VideoCamera) async -> Bool {
+            let loaded = await loadStyleWithTimeout(seconds: 8.0)
+            guard loaded, !isCancelled else { return false }
+
+            try? snapshotter.setProjection(StyleProjection(name: mapSettings.projection == .globe ? .globe : .mercator))
+            addFogLayerIfNeeded()
+            localizeClassicStyleLabelsIfNeeded()
+
+            // Run one warmup render to verify GPU/network readiness before committing to the 3D backend
+            let warmup = await renderFrame(
+                camera: initialCamera,
+                plannedRoute: [],
+                drawnRoute: [],
+                stops: [],
+                activeTip: nil,
+                activePlaceLabel: nil,
+                timeoutSeconds: 10.0
+            )
+            return warmup != nil && !isCancelled
+        }
+
+        private func loadStyleWithTimeout(seconds: Double) async -> Bool {
+            await withCheckedContinuation { cont in
+                var resumed = false
+                let finish: @MainActor (Bool) -> Void = { ok in
+                    guard !resumed else { return }
+                    resumed = true
+                    cont.resume(returning: ok)
+                }
+
+                let timeoutTask = Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(seconds))
+                    finish(false)
+                }
+
+                snapshotter.load(mapStyle: resolvedMapStyle) { error in
+                    Task { @MainActor in
+                        timeoutTask.cancel()
+                        finish(error == nil)
+                    }
                 }
             }
-            return .standard(
-                theme: theme,
-                lightPreset: preset,
-                showPointOfInterestLabels: mapSettings.showPOIs,
-                showTransitLabels: mapSettings.showTransit,
-                showRoadLabels: mapSettings.showRoads,
-                showPedestrianRoads: false,
-                show3dObjects: mapSettings.showBuildings,
-                showLandmarkIconLabels: mapSettings.showLandmarks,
-                showLandmarkIcons: mapSettings.showLandmarks
+        }
+
+        private func addFogLayerIfNeeded() {
+            guard showFog, let citiesURL = Self.citiesGeoJSONURL else { return }
+            var source = GeoJSONSource(id: "ourtrips-export-fog")
+            source.data = .string(citiesURL.absoluteString)
+            source.maxzoom = 10
+            try? snapshotter.addSource(source)
+
+            let effectiveDark = appearance.resolveDark(mapIsDark: isMapDark)
+            let inkColor =
+                effectiveDark
+                ? UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 239.0 / 255.0, alpha: 1.0)
+                : UIColor(red: 33.0 / 255.0, green: 32.0 / 255.0, blue: 28.0 / 255.0, alpha: 1.0)
+
+            let baseOpacity = CityRegionsStore.fogBaseOpacity
+            let litEntries = fogWeights.filter { $0.value > 0 }.sorted { $0.key < $1.key }
+            let opacityExp: Exp
+            if litEntries.isEmpty {
+                opacityExp = Exp(.literal) { baseOpacity }
+            } else {
+                var args: [Exp.Argument] = [.expression(Exp(.get) { "id" })]
+                args.reserveCapacity(litEntries.count * 2 + 2)
+                for (cityId, weight) in litEntries {
+                    args.append(.string(cityId))
+                    args.append(.number(CityRegionsStore.fogOpacity(forWeight: weight)))
+                }
+                args.append(.number(baseOpacity))
+                opacityExp = Exp(operator: .match, arguments: args)
+            }
+
+            var layer = FillLayer(id: "ourtrips-export-fog", source: "ourtrips-export-fog")
+                .fillAntialias(false)
+                .fillEmissiveStrength(1.0)
+                .fillColor(inkColor)
+                .fillOpacity(opacityExp)
+            if mapSettings.style.isStandard3D {
+                layer = layer.slot(.middle)
+            }
+            try? snapshotter.addLayer(layer)
+        }
+
+        private func localizeClassicStyleLabelsIfNeeded() {
+            let lang = AppLocale.mapboxLanguageCode
+            guard mapSettings.style == .classic, lang != "en" else { return }
+            guard
+                let nameRegex = try? NSRegularExpression(
+                    pattern: "\\[\"get\",\\s*\"name_(?:en|ar|de|es|fr|it|ja|ko|pt|ru|vi|zh|zh-Hans|zh-Hant)\"\\]",
+                    options: .caseInsensitive
+                ),
+                let abbrRegex = try? NSRegularExpression(
+                    pattern: "\\[\"get\",\\s*\"abbr\"\\]",
+                    options: .caseInsensitive
+                )
+            else {
+                return
+            }
+            let replacement = "[\"get\",\"name_\(lang)\"]"
+            for layer in snapshotter.allLayerIdentifiers where layer.type == .symbol {
+                let prop = snapshotter.layerProperty(for: layer.id, property: "text-field")
+                guard prop.kind == .expression,
+                    let expr = prop.value as? [Any],
+                    let jsonData = try? JSONSerialization.data(withJSONObject: expr),
+                    var jsonString = String(data: jsonData, encoding: .utf8)
+                else {
+                    continue
+                }
+                let original = jsonString
+                let nameRange = NSRange(location: 0, length: (jsonString as NSString).length)
+                jsonString = nameRegex.stringByReplacingMatches(
+                    in: jsonString, options: [], range: nameRange, withTemplate: replacement)
+                let abbrRange = NSRange(location: 0, length: (jsonString as NSString).length)
+                jsonString = abbrRegex.stringByReplacingMatches(
+                    in: jsonString, options: [], range: abbrRange, withTemplate: replacement)
+                if jsonString != original,
+                    let updatedData = jsonString.data(using: .utf8),
+                    let updatedExpr = try? JSONSerialization.jsonObject(with: updatedData)
+                {
+                    try? snapshotter.setLayerProperty(for: layer.id, property: "text-field", value: updatedExpr)
+                }
+            }
+        }
+
+        private func cameraOptions(for camera: VideoCamera) -> CameraOptions {
+            let ptW = canvasSize.width / scale
+            let ptH = canvasSize.height / scale
+            let anchorPtX = CGFloat(camera.anchorX) / scale
+            let anchorPtY = CGFloat(camera.anchorY) / scale
+
+            let dx = anchorPtX - ptW / 2.0
+            let dy = anchorPtY - ptH / 2.0
+            let maxPadX = ptW * 0.72
+            let maxPadY = ptH * 0.72
+
+            let left = min(maxPadX, max(0, dx * 2.0))
+            let right = min(maxPadX, max(0, -dx * 2.0))
+            let top = min(maxPadY, max(0, dy * 2.0))
+            let bottom = min(maxPadY, max(0, -dy * 2.0))
+
+            let mapboxZoom = max(1.0, camera.zoom - log2(Double(scale)))
+            return CameraOptions(
+                center: camera.coordinate,
+                padding: UIEdgeInsets(top: top, left: left, bottom: bottom, right: right),
+                zoom: CGFloat(mapboxZoom),
+                bearing: camera.bearing,
+                pitch: CGFloat(camera.pitch)
             )
         }
-    }
 
-    /// Loads the Mapbox 3D style, configures projection/fog/localization, and runs a quick warmup frame.
-    func prepare(initialCamera: VideoCamera) async -> Bool {
-        let loaded = await loadStyleWithTimeout(seconds: 8.0)
-        guard loaded, !isCancelled else { return false }
+        func renderFrame(
+            camera: VideoCamera,
+            plannedRoute: [GeoPoint],
+            drawnRoute: [GeoPoint],
+            stops: [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
+            activeTip: GeoPoint?,
+            activePlaceLabel: GeoPoint?,
+            timeoutSeconds: Double = 6.0
+        ) async -> ExternalMapFrame? {
+            guard !isCancelled else { return nil }
+            snapshotter.setCamera(to: cameraOptions(for: camera))
 
-        try? snapshotter.setProjection(StyleProjection(name: mapSettings.projection == .globe ? .globe : .mercator))
-        addFogLayerIfNeeded()
-        localizeClassicStyleLabelsIfNeeded()
+            let scaleFactor = self.scale
+            let maxCoord: CGFloat = 14_000
 
-        // Run one warmup render to verify GPU/network readiness before committing to the 3D backend
-        let warmup = await renderFrame(
-            camera: initialCamera,
-            plannedRoute: [],
-            drawnRoute: [],
-            stops: [],
-            activeTip: nil,
-            activePlaceLabel: nil,
-            timeoutSeconds: 10.0
-        )
-        return warmup != nil && !isCancelled
-    }
+            return await withCheckedContinuation { cont in
+                var resumed = false
+                var projectedPlanned: [CGPoint?] = []
+                var projectedDrawn: [CGPoint?] = []
+                var projectedStops: [Int: CGPoint] = [:]
+                var projectedTip: CGPoint?
+                var projectedLabel: CGPoint?
 
-    private func loadStyleWithTimeout(seconds: Double) async -> Bool {
-        await withCheckedContinuation { cont in
-            var resumed = false
-            let finish: @MainActor (Bool) -> Void = { ok in
-                guard !resumed else { return }
-                resumed = true
-                cont.resume(returning: ok)
-            }
-
-            let timeoutTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(seconds))
-                finish(false)
-            }
-
-            snapshotter.load(mapStyle: resolvedMapStyle) { error in
-                Task { @MainActor in
-                    timeoutTask.cancel()
-                    finish(error == nil)
+                let finish: @MainActor (ExternalMapFrame?) -> Void = { frame in
+                    guard !resumed else { return }
+                    resumed = true
+                    cont.resume(returning: frame)
                 }
-            }
-        }
-    }
 
-    private func addFogLayerIfNeeded() {
-        guard showFog, let citiesURL = Self.citiesGeoJSONURL else { return }
-        var source = GeoJSONSource(id: "ourtrips-export-fog")
-        source.data = .string(citiesURL.absoluteString)
-        source.maxzoom = 10
-        try? snapshotter.addSource(source)
-
-        let effectiveDark = appearance.resolveDark(mapIsDark: isMapDark)
-        let inkColor = effectiveDark
-            ? UIColor(red: 242.0 / 255.0, green: 242.0 / 255.0, blue: 239.0 / 255.0, alpha: 1.0)
-            : UIColor(red: 33.0 / 255.0, green: 32.0 / 255.0, blue: 28.0 / 255.0, alpha: 1.0)
-
-        let baseOpacity = CityRegionsStore.fogBaseOpacity
-        let litEntries = fogWeights.filter { $0.value > 0 }.sorted { $0.key < $1.key }
-        let opacityExp: Exp
-        if litEntries.isEmpty {
-            opacityExp = Exp(.literal) { baseOpacity }
-        } else {
-            var args: [Exp.Argument] = [.expression(Exp(.get) { "id" })]
-            args.reserveCapacity(litEntries.count * 2 + 2)
-            for (cityId, weight) in litEntries {
-                args.append(.string(cityId))
-                args.append(.number(CityRegionsStore.fogOpacity(forWeight: weight)))
-            }
-            args.append(.number(baseOpacity))
-            opacityExp = Exp(operator: .match, arguments: args)
-        }
-
-        var layer = FillLayer(id: "ourtrips-export-fog", source: "ourtrips-export-fog")
-            .fillAntialias(false)
-            .fillEmissiveStrength(1.0)
-            .fillColor(inkColor)
-            .fillOpacity(opacityExp)
-        if mapSettings.style.isStandard3D {
-            layer = layer.slot(.middle)
-        }
-        try? snapshotter.addLayer(layer)
-    }
-
-    private func localizeClassicStyleLabelsIfNeeded() {
-        let lang = AppLocale.mapboxLanguageCode
-        guard mapSettings.style == .classic, lang != "en" else { return }
-        guard let nameRegex = try? NSRegularExpression(
-            pattern: "\\[\"get\",\\s*\"name_(?:en|ar|de|es|fr|it|ja|ko|pt|ru|vi|zh|zh-Hans|zh-Hant)\"\\]",
-            options: .caseInsensitive
-        ),
-              let abbrRegex = try? NSRegularExpression(
-            pattern: "\\[\"get\",\\s*\"abbr\"\\]",
-            options: .caseInsensitive
-        ) else {
-            return
-        }
-        let replacement = "[\"get\",\"name_\(lang)\"]"
-        for layer in snapshotter.allLayerIdentifiers where layer.type == .symbol {
-            let prop = snapshotter.layerProperty(for: layer.id, property: "text-field")
-            guard prop.kind == .expression,
-                  let expr = prop.value as? [Any],
-                  let jsonData = try? JSONSerialization.data(withJSONObject: expr),
-                  var jsonString = String(data: jsonData, encoding: .utf8) else {
-                continue
-            }
-            let original = jsonString
-            let nameRange = NSRange(location: 0, length: (jsonString as NSString).length)
-            jsonString = nameRegex.stringByReplacingMatches(in: jsonString, options: [], range: nameRange, withTemplate: replacement)
-            let abbrRange = NSRange(location: 0, length: (jsonString as NSString).length)
-            jsonString = abbrRegex.stringByReplacingMatches(in: jsonString, options: [], range: abbrRange, withTemplate: replacement)
-            if jsonString != original,
-               let updatedData = jsonString.data(using: .utf8),
-               let updatedExpr = try? JSONSerialization.jsonObject(with: updatedData) {
-                try? snapshotter.setLayerProperty(for: layer.id, property: "text-field", value: updatedExpr)
-            }
-        }
-    }
-
-    private func cameraOptions(for camera: VideoCamera) -> CameraOptions {
-        let ptW = canvasSize.width / scale
-        let ptH = canvasSize.height / scale
-        let anchorPtX = CGFloat(camera.anchorX) / scale
-        let anchorPtY = CGFloat(camera.anchorY) / scale
-
-        let dx = anchorPtX - ptW / 2.0
-        let dy = anchorPtY - ptH / 2.0
-        let maxPadX = ptW * 0.72
-        let maxPadY = ptH * 0.72
-
-        let left = min(maxPadX, max(0, dx * 2.0))
-        let right = min(maxPadX, max(0, -dx * 2.0))
-        let top = min(maxPadY, max(0, dy * 2.0))
-        let bottom = min(maxPadY, max(0, -dy * 2.0))
-
-        let mapboxZoom = max(1.0, camera.zoom - log2(Double(scale)))
-        return CameraOptions(
-            center: camera.coordinate,
-            padding: UIEdgeInsets(top: top, left: left, bottom: bottom, right: right),
-            zoom: CGFloat(mapboxZoom),
-            bearing: camera.bearing,
-            pitch: CGFloat(camera.pitch)
-        )
-    }
-
-    func renderFrame(
-        camera: VideoCamera,
-        plannedRoute: [GeoPoint],
-        drawnRoute: [GeoPoint],
-        stops: [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
-        activeTip: GeoPoint?,
-        activePlaceLabel: GeoPoint?,
-        timeoutSeconds: Double = 6.0
-    ) async -> ExternalMapFrame? {
-        guard !isCancelled else { return nil }
-        snapshotter.setCamera(to: cameraOptions(for: camera))
-
-        let scaleFactor = self.scale
-        let maxCoord: CGFloat = 14_000
-
-        return await withCheckedContinuation { cont in
-            var resumed = false
-            var projectedPlanned: [CGPoint?] = []
-            var projectedDrawn: [CGPoint?] = []
-            var projectedStops: [Int: CGPoint] = [:]
-            var projectedTip: CGPoint?
-            var projectedLabel: CGPoint?
-
-            let finish: @MainActor (ExternalMapFrame?) -> Void = { frame in
-                guard !resumed else { return }
-                resumed = true
-                cont.resume(returning: frame)
-            }
-
-            let timeoutTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(timeoutSeconds))
-                self.snapshotter.cancel()
-                finish(nil)
-            }
-
-            let sanitize: (CGPoint) -> CGPoint? = { pt in
-                let x = pt.x * scaleFactor
-                let y = pt.y * scaleFactor
-                guard x.isFinite, y.isFinite, abs(x) < maxCoord, abs(y) < maxCoord else {
-                    return nil
+                let timeoutTask = Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(timeoutSeconds))
+                    self.snapshotter.cancel()
+                    finish(nil)
                 }
-                return CGPoint(x: x, y: y)
-            }
 
-            snapshotter.start { overlay in
-                projectedPlanned = plannedRoute.map { sanitize(overlay.pointForCoordinate($0.coordinate)) }
-                projectedDrawn = drawnRoute.map { sanitize(overlay.pointForCoordinate($0.coordinate)) }
-                var stopMap: [Int: CGPoint] = [:]
-                stopMap.reserveCapacity(stops.count)
-                for item in stops {
-                    if let pt = sanitize(overlay.pointForCoordinate(item.coordinate)) {
-                        stopMap[item.stopIndex] = pt
+                let sanitize: (CGPoint) -> CGPoint? = { pt in
+                    let x = pt.x * scaleFactor
+                    let y = pt.y * scaleFactor
+                    guard x.isFinite, y.isFinite, abs(x) < maxCoord, abs(y) < maxCoord else {
+                        return nil
                     }
+                    return CGPoint(x: x, y: y)
                 }
-                projectedStops = stopMap
-                if let tip = activeTip {
-                    projectedTip = sanitize(overlay.pointForCoordinate(tip.coordinate))
-                }
-                if let label = activePlaceLabel {
-                    projectedLabel = sanitize(overlay.pointForCoordinate(label.coordinate))
-                }
-            } completion: { result in
-                Task { @MainActor in
-                    timeoutTask.cancel()
-                    switch result {
-                    case .success(let image):
-                        guard let cg = image.cgImage else {
-                            finish(nil)
-                            return
+
+                snapshotter.start { overlay in
+                    projectedPlanned = plannedRoute.map { sanitize(overlay.pointForCoordinate($0.coordinate)) }
+                    projectedDrawn = drawnRoute.map { sanitize(overlay.pointForCoordinate($0.coordinate)) }
+                    var stopMap: [Int: CGPoint] = [:]
+                    stopMap.reserveCapacity(stops.count)
+                    for item in stops {
+                        if let pt = sanitize(overlay.pointForCoordinate(item.coordinate)) {
+                            stopMap[item.stopIndex] = pt
                         }
-                        finish(ExternalMapFrame(
-                            mapImage: cg,
-                            plannedRoute: projectedPlanned,
-                            drawnRoute: projectedDrawn,
-                            stopPoints: projectedStops,
-                            activeTip: projectedTip,
-                            activePlaceLabel: projectedLabel
-                        ))
-                    case .failure:
-                        finish(nil)
+                    }
+                    projectedStops = stopMap
+                    if let tip = activeTip {
+                        projectedTip = sanitize(overlay.pointForCoordinate(tip.coordinate))
+                    }
+                    if let label = activePlaceLabel {
+                        projectedLabel = sanitize(overlay.pointForCoordinate(label.coordinate))
+                    }
+                } completion: { result in
+                    Task { @MainActor in
+                        timeoutTask.cancel()
+                        switch result {
+                        case .success(let image):
+                            guard let cg = image.cgImage else {
+                                finish(nil)
+                                return
+                            }
+                            finish(
+                                ExternalMapFrame(
+                                    mapImage: cg,
+                                    plannedRoute: projectedPlanned,
+                                    drawnRoute: projectedDrawn,
+                                    stopPoints: projectedStops,
+                                    activeTip: projectedTip,
+                                    activePlaceLabel: projectedLabel
+                                ))
+                        case .failure:
+                            finish(nil)
+                        }
                     }
                 }
             }
         }
     }
-}
 #endif
 
 // MARK: - Native H.264 MP4 Video Exporter
@@ -934,12 +960,14 @@ enum TripPlaybackVideoExporter {
         config: TripVideoExportConfig,
         onProgress: @escaping @MainActor (TripVideoExportProgress) -> Void
     ) async throws -> TripVideoExportResult {
-        guard let plan = TripVideoPlan.build(
-            trip: trip,
-            snapshot: snapshot,
-            availableYears: availableYears,
-            speed: config.speed
-        ) else {
+        guard
+            let plan = TripVideoPlan.build(
+                trip: trip,
+                snapshot: snapshot,
+                availableYears: availableYears,
+                speed: config.speed
+            )
+        else {
             throw TripVideoExportError.emptyTrip
         }
 
@@ -949,11 +977,12 @@ enum TripPlaybackVideoExporter {
 
         // 1. Preload all stop & cover media (with SVG rasterization for demo trips)
         let uniqueMedia = collectUniqueMedia(plan: plan)
-        onProgress(TripVideoExportProgress(
-            phase: .preparingMedia(loaded: 0, total: uniqueMedia.count),
-            fraction: 0.02,
-            previewImage: nil
-        ))
+        onProgress(
+            TripVideoExportProgress(
+                phase: .preparingMedia(loaded: 0, total: uniqueMedia.count),
+                fraction: 0.02,
+                previewImage: nil
+            ))
 
         var mediaCGImages: [String: CGImage] = [:]
         mediaCGImages.reserveCapacity(uniqueMedia.count)
@@ -964,11 +993,12 @@ enum TripPlaybackVideoExporter {
                 mediaCGImages[item.id] = cg
             }
             let mediaFrac = uniqueMedia.isEmpty ? 0.14 : (0.02 + 0.12 * Double(idx + 1) / Double(uniqueMedia.count))
-            onProgress(TripVideoExportProgress(
-                phase: .preparingMedia(loaded: idx + 1, total: uniqueMedia.count),
-                fraction: mediaFrac,
-                previewImage: nil
-            ))
+            onProgress(
+                TripVideoExportProgress(
+                    phase: .preparingMedia(loaded: idx + 1, total: uniqueMedia.count),
+                    fraction: mediaFrac,
+                    previewImage: nil
+                ))
         }
 
         // 2. Prepare crisp icons & brand mark on MainActor so background frame loop is 100% thread-safe
@@ -980,8 +1010,12 @@ enum TripPlaybackVideoExporter {
             }
         }
         let accentUIColor = UIColor(Color(hexString: plan.tripColorHex, fallback: OTTheme.accent))
-        let pinIcon = renderSFSymbolCGImage(name: "mappin.and.ellipse", pointSize: 22, weight: .semibold, color: accentUIColor)
-        let iconTint = darkCanvas ? UIColor(red: 0.65, green: 0.64, blue: 0.60, alpha: 1) : UIColor(red: 0.45, green: 0.44, blue: 0.41, alpha: 1)
+        let pinIcon = renderSFSymbolCGImage(
+            name: "mappin.and.ellipse", pointSize: 22, weight: .semibold, color: accentUIColor)
+        let iconTint =
+            darkCanvas
+            ? UIColor(red: 0.65, green: 0.64, blue: 0.60, alpha: 1)
+            : UIColor(red: 0.45, green: 0.44, blue: 0.41, alpha: 1)
         let foodIcon = renderSFSymbolCGImage(name: "fork.knife", pointSize: 18, weight: .semibold, color: iconTint)
         let receiptIcon = renderSFSymbolCGImage(name: "receipt", pointSize: 18, weight: .semibold, color: iconTint)
 
@@ -994,33 +1028,34 @@ enum TripPlaybackVideoExporter {
         var usedMapbox3D = false
 
         #if canImport(MapboxMaps)
-        var mapbox3DBackend: MapboxSnapshot3DBackend? = nil
-        if !token.isEmpty {
-            let allPoints = plan.plannedRoute.isEmpty
-                ? plan.stops.compactMap { $0.coordinate.map(GeoPoint.init) }
-                : plan.plannedRoute
-            let initialCam = VideoCamera.overview(
-                for: allPoints,
-                in: config.aspectRatio.size,
-                mapRect: CGRect(origin: .zero, size: config.aspectRatio.size)
-            )
-            let candidate = MapboxSnapshot3DBackend(
-                canvasSize: config.aspectRatio.size,
-                token: token,
-                mapSettings: mapSettings,
-                appearance: config.appearance,
-                systemDark: systemDark,
-                isMapDark: isMapDark,
-                fogWeights: fogWeights,
-                showFog: showFog
-            )
-            if await candidate.prepare(initialCamera: initialCam) {
-                mapbox3DBackend = candidate
-                usedMapbox3D = true
-            } else {
-                candidate.cancel()
+            var mapbox3DBackend: MapboxSnapshot3DBackend? = nil
+            if !token.isEmpty {
+                let allPoints =
+                    plan.plannedRoute.isEmpty
+                    ? plan.stops.compactMap { $0.coordinate.map(GeoPoint.init) }
+                    : plan.plannedRoute
+                let initialCam = VideoCamera.overview(
+                    for: allPoints,
+                    in: config.aspectRatio.size,
+                    mapRect: CGRect(origin: .zero, size: config.aspectRatio.size)
+                )
+                let candidate = MapboxSnapshot3DBackend(
+                    canvasSize: config.aspectRatio.size,
+                    token: token,
+                    mapSettings: mapSettings,
+                    appearance: config.appearance,
+                    systemDark: systemDark,
+                    isMapDark: isMapDark,
+                    fogWeights: fogWeights,
+                    showFog: showFog
+                )
+                if await candidate.prepare(initialCamera: initialCam) {
+                    mapbox3DBackend = candidate
+                    usedMapbox3D = true
+                } else {
+                    candidate.cancel()
+                }
             }
-        }
         #endif
 
         if !usedMapbox3D && !token.isEmpty {
@@ -1051,39 +1086,43 @@ enum TripPlaybackVideoExporter {
         // 4. Prepare output MP4 URL in temporary directory
         let safeTitle = sanitizeFilename(trip.title)
         let outputURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OurTrips-\(safeTitle)-\(config.aspectRatio.fileSuffix)-\(UUID().uuidString.prefix(6)).mp4")
+            .appendingPathComponent(
+                "OurTrips-\(safeTitle)-\(config.aspectRatio.fileSuffix)-\(UUID().uuidString.prefix(6)).mp4")
         try? FileManager.default.removeItem(at: outputURL)
 
         // 5. Render & encode frames on a dedicated background task
         let totalFrames = plan.totalFrames
         let usedMapbox = usedMapbox3D || !mapTiles.isEmpty
 
-        let externalFrameProvider: (@Sendable (
-            VideoCamera,
-            [GeoPoint],
-            [GeoPoint],
-            [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
-            GeoPoint?,
-            GeoPoint?
-        ) async -> ExternalMapFrame?)?
+        let externalFrameProvider:
+            (
+                @Sendable (
+                    VideoCamera,
+                    [GeoPoint],
+                    [GeoPoint],
+                    [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
+                    GeoPoint?,
+                    GeoPoint?
+                ) async -> ExternalMapFrame?
+            )?
 
         #if canImport(MapboxMaps)
-        if let backend = mapbox3DBackend {
-            externalFrameProvider = { camera, planned, drawn, stops, tip, label in
-                await backend.renderFrame(
-                    camera: camera,
-                    plannedRoute: planned,
-                    drawnRoute: drawn,
-                    stops: stops,
-                    activeTip: tip,
-                    activePlaceLabel: label
-                )
+            if let backend = mapbox3DBackend {
+                externalFrameProvider = { camera, planned, drawn, stops, tip, label in
+                    await backend.renderFrame(
+                        camera: camera,
+                        plannedRoute: planned,
+                        drawnRoute: drawn,
+                        stops: stops,
+                        activeTip: tip,
+                        activePlaceLabel: label
+                    )
+                }
+            } else {
+                externalFrameProvider = nil
             }
-        } else {
-            externalFrameProvider = nil
-        }
         #else
-        externalFrameProvider = nil
+            externalFrameProvider = nil
         #endif
 
         let renderTask = Task.detached(priority: .userInitiated) {
@@ -1104,13 +1143,13 @@ enum TripPlaybackVideoExporter {
             try await renderTask.value
         } catch is CancellationError {
             #if canImport(MapboxMaps)
-            mapbox3DBackend?.cancel()
+                mapbox3DBackend?.cancel()
             #endif
             try? FileManager.default.removeItem(at: outputURL)
             throw TripVideoExportError.cancelled
         } catch {
             #if canImport(MapboxMaps)
-            mapbox3DBackend?.cancel()
+                mapbox3DBackend?.cancel()
             #endif
             try? FileManager.default.removeItem(at: outputURL)
             throw error
@@ -1119,11 +1158,12 @@ enum TripPlaybackVideoExporter {
         let attrs = try? FileManager.default.attributesOfItem(atPath: outputURL.path)
         let fileSize = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
 
-        onProgress(TripVideoExportProgress(
-            phase: .finishing,
-            fraction: 1.0,
-            previewImage: nil
-        ))
+        onProgress(
+            TripVideoExportProgress(
+                phase: .finishing,
+                fraction: 1.0,
+                previewImage: nil
+            ))
 
         return TripVideoExportResult(
             fileURL: outputURL,
@@ -1152,7 +1192,8 @@ enum TripPlaybackVideoExporter {
                 if success {
                     cont.resume()
                 } else {
-                    cont.resume(throwing: TripVideoExportError.photoLibrarySaveFailed(error?.localizedDescription ?? ""))
+                    cont.resume(
+                        throwing: TripVideoExportError.photoLibrarySaveFailed(error?.localizedDescription ?? ""))
                 }
             }
         }
@@ -1176,7 +1217,8 @@ enum TripPlaybackVideoExporter {
 
     @MainActor
     private static func loadMediaCGImage(_ media: MediaDTO) async -> CGImage? {
-        guard let loaded = await AuthenticatedImageLoader.shared.load(path: media.url, mimeTypeHint: media.mimeType) else {
+        guard let loaded = await AuthenticatedImageLoader.shared.load(path: media.url, mimeTypeHint: media.mimeType)
+        else {
             return nil
         }
         switch loaded {
@@ -1212,11 +1254,11 @@ enum TripPlaybackVideoExporter {
         webView.isOpaque = false
         webView.backgroundColor = .clear
         let html = """
-        <!doctype html>
-        <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-        <style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F2F1EF;}svg{width:100%;height:100%;object-fit:cover;display:block;}</style>
-        </head><body>\(markup)</body></html>
-        """
+            <!doctype html>
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#F2F1EF;}svg{width:100%;height:100%;object-fit:cover;display:block;}</style>
+            </head><body>\(markup)</body></html>
+            """
         let delegate = SVGLoadDelegate()
         webView.navigationDelegate = delegate
         webView.loadHTMLString(html, baseURL: nil)
@@ -1247,7 +1289,10 @@ enum TripPlaybackVideoExporter {
         color: UIColor
     ) -> CGImage? {
         let cfg = UIImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
-        guard let img = UIImage(systemName: name, withConfiguration: cfg)?.withTintColor(color, renderingMode: .alwaysOriginal) else {
+        guard
+            let img = UIImage(systemName: name, withConfiguration: cfg)?.withTintColor(
+                color, renderingMode: .alwaysOriginal)
+        else {
             return nil
         }
         let format = UIGraphicsImageRendererFormat()
@@ -1267,12 +1312,14 @@ enum TripPlaybackVideoExporter {
         isDark: Bool,
         canvasSize: CGSize
     ) async -> [MapTileKey: CGImage] {
-        let allPoints = plan.plannedRoute.isEmpty
+        let allPoints =
+            plan.plannedRoute.isEmpty
             ? plan.stops.compactMap { $0.coordinate.map(GeoPoint.init) }
             : plan.plannedRoute
         guard !allPoints.isEmpty else { return [:] }
 
-        let overviewCam = VideoCamera.overview(for: allPoints, in: canvasSize, mapRect: CGRect(origin: .zero, size: canvasSize))
+        let overviewCam = VideoCamera.overview(
+            for: allPoints, in: canvasSize, mapRect: CGRect(origin: .zero, size: canvasSize))
         let overviewZ = max(2, min(11, Int(overviewCam.zoom.rounded())))
 
         var tileKeys = Set<MapTileKey>()
@@ -1325,12 +1372,14 @@ enum TripPlaybackVideoExporter {
         return await withTaskGroup(of: (MapTileKey, CGImage)?.self) { group in
             for key in keysList {
                 group.addTask {
-                    let urlStr = "https://api.mapbox.com/styles/v1/mapbox/\(styleId)/tiles/512/\(key.z)/\(key.x)/\(key.y)@2x?access_token=\(token)"
+                    let urlStr =
+                        "https://api.mapbox.com/styles/v1/mapbox/\(styleId)/tiles/512/\(key.z)/\(key.x)/\(key.y)@2x?access_token=\(token)"
                     guard let url = URL(string: urlStr),
-                          let (data, response) = try? await session.data(from: url),
-                          let http = response as? HTTPURLResponse,
-                          (200...299).contains(http.statusCode),
-                          let img = UIImage(data: data)?.cgImage else {
+                        let (data, response) = try? await session.data(from: url),
+                        let http = response as? HTTPURLResponse,
+                        (200...299).contains(http.statusCode),
+                        let img = UIImage(data: data)?.cgImage
+                    else {
                         return nil
                     }
                     return (key, img)
@@ -1373,14 +1422,16 @@ enum TripPlaybackVideoExporter {
         use3DBasemap: Bool,
         isDark: Bool,
         assets: RenderAssetsBundle,
-        externalFrameProvider: (@Sendable (
-            VideoCamera,
-            [GeoPoint],
-            [GeoPoint],
-            [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
-            GeoPoint?,
-            GeoPoint?
-        ) async -> ExternalMapFrame?)?,
+        externalFrameProvider: (
+            @Sendable (
+                VideoCamera,
+                [GeoPoint],
+                [GeoPoint],
+                [(stopIndex: Int, coordinate: CLLocationCoordinate2D)],
+                GeoPoint?,
+                GeoPoint?
+            ) async -> ExternalMapFrame?
+        )?,
         onProgress: @escaping @MainActor (TripVideoExportProgress) -> Void
     ) async throws {
         let width = config.aspectRatio.width
@@ -1493,15 +1544,16 @@ enum TripPlaybackVideoExporter {
                 defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, []) }
 
                 if let baseAddr = CVPixelBufferGetBaseAddress(pixelBuffer),
-                   let ctx = CGContext(
-                       data: baseAddr,
-                       width: width,
-                       height: height,
-                       bitsPerComponent: 8,
-                       bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
-                       space: colorSpace,
-                       bitmapInfo: bitmapInfo
-                   ) {
+                    let ctx = CGContext(
+                        data: baseAddr,
+                        width: width,
+                        height: height,
+                        bitsPerComponent: 8,
+                        bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                        space: colorSpace,
+                        bitmapInfo: bitmapInfo
+                    )
+                {
                     // Flip to UIKit top-left origin for crisp CoreGraphics + NSAttributedString + UIImage drawing
                     ctx.translateBy(x: 0, y: CGFloat(height))
                     ctx.scaleBy(x: 1, y: -1)
@@ -1524,11 +1576,12 @@ enum TripPlaybackVideoExporter {
             if shouldProducePreview || frameIdx % 6 == 0 {
                 let renderFrac = 0.16 + 0.80 * (Double(frameIdx + 1) / Double(totalFrames))
                 let snap = previewImage
-                await onProgress(TripVideoExportProgress(
-                    phase: .rendering(frame: frameIdx + 1, totalFrames: totalFrames),
-                    fraction: renderFrac,
-                    previewImage: snap
-                ))
+                await onProgress(
+                    TripVideoExportProgress(
+                        phase: .rendering(frame: frameIdx + 1, totalFrames: totalFrames),
+                        fraction: renderFrac,
+                        previewImage: snap
+                    ))
             }
         }
 
@@ -1803,25 +1856,26 @@ private final class TripVideoFrameRenderer {
         }
 
         if isDark {
-            self.bgColor = UIColor(red: 17/255, green: 17/255, blue: 16/255, alpha: 1)
-            self.surfaceColor = UIColor(red: 26/255, green: 26/255, blue: 24/255, alpha: 1)
-            self.inlineFillColor = UIColor(red: 36/255, green: 36/255, blue: 34/255, alpha: 1)
-            self.borderColor = UIColor(red: 54/255, green: 54/255, blue: 50/255, alpha: 1)
-            self.inkColor = UIColor(red: 242/255, green: 242/255, blue: 239/255, alpha: 1)
-            self.inkSecondaryColor = UIColor(red: 184/255, green: 182/255, blue: 176/255, alpha: 1)
-            self.inkTertiaryColor = UIColor(red: 145/255, green: 143/255, blue: 136/255, alpha: 1)
+            self.bgColor = UIColor(red: 17 / 255, green: 17 / 255, blue: 16 / 255, alpha: 1)
+            self.surfaceColor = UIColor(red: 26 / 255, green: 26 / 255, blue: 24 / 255, alpha: 1)
+            self.inlineFillColor = UIColor(red: 36 / 255, green: 36 / 255, blue: 34 / 255, alpha: 1)
+            self.borderColor = UIColor(red: 54 / 255, green: 54 / 255, blue: 50 / 255, alpha: 1)
+            self.inkColor = UIColor(red: 242 / 255, green: 242 / 255, blue: 239 / 255, alpha: 1)
+            self.inkSecondaryColor = UIColor(red: 184 / 255, green: 182 / 255, blue: 176 / 255, alpha: 1)
+            self.inkTertiaryColor = UIColor(red: 145 / 255, green: 143 / 255, blue: 136 / 255, alpha: 1)
         } else {
-            self.bgColor = UIColor(red: 253/255, green: 253/255, blue: 252/255, alpha: 1)
+            self.bgColor = UIColor(red: 253 / 255, green: 253 / 255, blue: 252 / 255, alpha: 1)
             self.surfaceColor = UIColor.white
-            self.inlineFillColor = UIColor(red: 247/255, green: 247/255, blue: 245/255, alpha: 1)
-            self.borderColor = UIColor(red: 230/255, green: 230/255, blue: 226/255, alpha: 1)
-            self.inkColor = UIColor(red: 33/255, green: 32/255, blue: 28/255, alpha: 1)
-            self.inkSecondaryColor = UIColor(red: 99/255, green: 99/255, blue: 94/255, alpha: 1)
-            self.inkTertiaryColor = UIColor(red: 131/255, green: 130/255, blue: 122/255, alpha: 1)
+            self.inlineFillColor = UIColor(red: 247 / 255, green: 247 / 255, blue: 245 / 255, alpha: 1)
+            self.borderColor = UIColor(red: 230 / 255, green: 230 / 255, blue: 226 / 255, alpha: 1)
+            self.inkColor = UIColor(red: 33 / 255, green: 32 / 255, blue: 28 / 255, alpha: 1)
+            self.inkSecondaryColor = UIColor(red: 99 / 255, green: 99 / 255, blue: 94 / 255, alpha: 1)
+            self.inkTertiaryColor = UIColor(red: 131 / 255, green: 130 / 255, blue: 122 / 255, alpha: 1)
         }
         self.accentColor = UIColor(Color(hexString: plan.tripColorHex, fallback: OTTheme.accent))
 
-        let allPoints = plan.plannedRoute.isEmpty
+        let allPoints =
+            plan.plannedRoute.isEmpty
             ? plan.stops.compactMap { $0.coordinate.map(GeoPoint.init) }
             : plan.plannedRoute
         self.camera = VideoCamera.overview(for: allPoints, in: size, mapRect: CGRect(origin: .zero, size: size))
@@ -1915,7 +1969,8 @@ private final class TripVideoFrameRenderer {
             ctx.fill(CGRect(origin: .zero, size: size))
             UIImage(cgImage: externalMap.mapImage).draw(in: CGRect(origin: .zero, size: size))
             // Keep 3D buildings & terrain vivid with a minimal editorial harmonizing wash
-            ctx.setFillColor((isDark ? UIColor.black.withAlphaComponent(0.08) : bgColor.withAlphaComponent(0.06)).cgColor)
+            ctx.setFillColor(
+                (isDark ? UIColor.black.withAlphaComponent(0.08) : bgColor.withAlphaComponent(0.06)).cgColor)
             ctx.fill(CGRect(origin: .zero, size: size))
         } else {
             drawMapBackdrop(in: ctx)
@@ -1996,7 +2051,9 @@ private final class TripVideoFrameRenderer {
         return max(0, plan.segments.count - 1)
     }
 
-    private func evaluateFrameState(segment: TripVideoTimelineSegment, segIndex: Int, elapsed: Double) -> EvaluatedFrameState {
+    private func evaluateFrameState(segment: TripVideoTimelineSegment, segIndex: Int, elapsed: Double)
+        -> EvaluatedFrameState
+    {
         let firstStop = plan.stops[0]
         let lastStop = plan.stops[plan.stops.count - 1]
 
@@ -2042,9 +2099,10 @@ private final class TripVideoFrameRenderer {
             var heading: Double? = nil
 
             if let legIdx = segment.arrivalLegIndex,
-               segment.arrivalDelay > 0,
-               elapsed < segment.arrivalDelay,
-               plan.legs.indices.contains(legIdx) {
+                segment.arrivalDelay > 0,
+                elapsed < segment.arrivalDelay,
+                plan.legs.indices.contains(legIdx)
+            {
                 let leg = plan.legs[legIdx]
                 let frac = easeInOut(elapsed / segment.arrivalDelay)
                 drawnStopIdx = max(0, stopIdx - 1)
@@ -2057,8 +2115,9 @@ private final class TripVideoFrameRenderer {
                     // Look ahead along the leg (matching Web `camera.ts`: avoid spinning right as we arrive)
                     if !leg.isZeroLength {
                         if frac < 0.85,
-                           let ahead = leg.line.walk(fraction: min(1.0, frac + 0.22))?.tip,
-                           hypot(ahead.latitude - walked.tip.latitude, ahead.longitude - walked.tip.longitude) > 1e-4 {
+                            let ahead = leg.line.walk(fraction: min(1.0, frac + 0.22))?.tip,
+                            hypot(ahead.latitude - walked.tip.latitude, ahead.longitude - walked.tip.longitude) > 1e-4
+                        {
                             heading = GeoMath.bearingDegrees(from: walked.tip, to: ahead)
                         } else {
                             heading = leg.headingDegrees
@@ -2079,7 +2138,9 @@ private final class TripVideoFrameRenderer {
                     let dwellFrac = max(0, elapsed - segment.arrivalDelay) / contentDur
                     if stopIdx == 0 || dwellFrac > 0.55 {
                         heading = nextLeg.headingDegrees
-                    } else if stopIdx > 0 && plan.legs.indices.contains(stopIdx - 1) && !plan.legs[stopIdx - 1].isZeroLength {
+                    } else if stopIdx > 0 && plan.legs.indices.contains(stopIdx - 1)
+                        && !plan.legs[stopIdx - 1].isZeroLength
+                    {
                         heading = plan.legs[stopIdx - 1].headingDegrees
                     }
                 } else if stopIdx > 0 && plan.legs.indices.contains(stopIdx - 1) {
@@ -2143,7 +2204,8 @@ private final class TripVideoFrameRenderer {
 
     private func computeTargetCamera(for slide: PlaybackSlide, state: EvaluatedFrameState) -> VideoCamera {
         let mapWindow = activeMapWindow(for: slide)
-        let allPoints = plan.plannedRoute.isEmpty
+        let allPoints =
+            plan.plannedRoute.isEmpty
             ? plan.stops.compactMap { $0.coordinate.map(GeoPoint.init) }
             : plan.plannedRoute
 
@@ -2176,7 +2238,8 @@ private final class TripVideoFrameRenderer {
         if !assets.mapTiles.isEmpty {
             drawMapboxTiles(in: ctx)
             // Subtle editorial paper/charcoal wash harmonizing map tiles with cards
-            ctx.setFillColor((isDark ? UIColor.black.withAlphaComponent(0.16) : bgColor.withAlphaComponent(0.14)).cgColor)
+            ctx.setFillColor(
+                (isDark ? UIColor.black.withAlphaComponent(0.16) : bgColor.withAlphaComponent(0.14)).cgColor)
             ctx.fill(CGRect(origin: .zero, size: size))
         } else {
             drawVectorCartographicBackdrop(in: ctx)
@@ -2185,9 +2248,10 @@ private final class TripVideoFrameRenderer {
         // Subtle atmospheric horizon depth gradient when pitched in 3D Flyover fallback mode
         if camera.pitch > 10.0 {
             let pitchShare = min(1.0, (camera.pitch - 10.0) / 44.0)
-            let horizonColor = isDark
-                ? UIColor(red: 28/255, green: 30/255, blue: 34/255, alpha: CGFloat(0.45 * pitchShare))
-                : UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: CGFloat(0.55 * pitchShare))
+            let horizonColor =
+                isDark
+                ? UIColor(red: 28 / 255, green: 30 / 255, blue: 34 / 255, alpha: CGFloat(0.45 * pitchShare))
+                : UIColor(red: 244 / 255, green: 246 / 255, blue: 248 / 255, alpha: CGFloat(0.55 * pitchShare))
             let colors = [horizonColor.cgColor, horizonColor.withAlphaComponent(0).cgColor] as CFArray
             if let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
                 ctx.drawLinearGradient(
@@ -2220,9 +2284,11 @@ private final class TripVideoFrameRenderer {
                 let nz = Double(1 << z)
                 let tSize = worldPixels / nz
                 let minTX = max(0, Int(floor((camera.centerX + (minScreenX - camera.anchorX) / worldPixels) * nz)) - 1)
-                let maxTX = min((1 << z) - 1, Int(ceil((camera.centerX + (maxScreenX - camera.anchorX) / worldPixels) * nz)) + 1)
+                let maxTX = min(
+                    (1 << z) - 1, Int(ceil((camera.centerX + (maxScreenX - camera.anchorX) / worldPixels) * nz)) + 1)
                 let minTY = max(0, Int(floor((camera.centerY + (minScreenY - camera.anchorY) / worldPixels) * nz)) - 1)
-                let maxTY = min((1 << z) - 1, Int(ceil((camera.centerY + (maxScreenY - camera.anchorY) / worldPixels) * nz)) + 1)
+                let maxTY = min(
+                    (1 << z) - 1, Int(ceil((camera.centerY + (maxScreenY - camera.anchorY) / worldPixels) * nz)) + 1)
 
                 guard minTX <= maxTX, minTY <= maxTY else { continue }
                 for tx in minTX...maxTX {
@@ -2271,14 +2337,16 @@ private final class TripVideoFrameRenderer {
                         guard let tileImg = assets.mapTiles[MapTileKey(z: z, x: tx, y: ty)] else { continue }
                         let ox = (Double(tx) / nz - camera.centerX) * worldPixels
                         let oy = (Double(ty) / nz - camera.centerY) * worldPixels
-                        UIImage(cgImage: tileImg).draw(in: CGRect(x: ox - 0.5, y: oy - 0.5, width: tSize + 1.0, height: tSize + 1.0))
+                        UIImage(cgImage: tileImg).draw(
+                            in: CGRect(x: ox - 0.5, y: oy - 0.5, width: tSize + 1.0, height: tSize + 1.0))
                     }
                 }
             }
         }
 
         guard let planeCG = rotatedPlane.cgImage,
-              let filter = CIFilter(name: "CIPerspectiveTransform") else {
+            let filter = CIFilter(name: "CIPerspectiveTransform")
+        else {
             return
         }
 
@@ -2299,7 +2367,8 @@ private final class TripVideoFrameRenderer {
         filter.setValue(toCIVector(br), forKey: "inputBottomRight")
 
         if let output = filter.outputImage,
-           let warped = ciContext.createCGImage(output, from: CGRect(origin: .zero, size: size)) {
+            let warped = ciContext.createCGImage(output, from: CGRect(origin: .zero, size: size))
+        {
             UIImage(cgImage: warped).draw(in: CGRect(origin: .zero, size: size))
         }
     }
@@ -2365,12 +2434,14 @@ private final class TripVideoFrameRenderer {
 
         // Bundled cities.json boundaries + Fog of War illumination
         let maxWeight = Double(max(1, assets.fogWeights.values.max() ?? 1))
-        let landFill = isDark
-            ? UIColor(red: 31/255, green: 31/255, blue: 29/255, alpha: 1)
-            : UIColor(red: 244/255, green: 243/255, blue: 240/255, alpha: 1)
-        let landStroke = isDark
-            ? UIColor(red: 58/255, green: 57/255, blue: 53/255, alpha: 0.75)
-            : UIColor(red: 217/255, green: 215/255, blue: 210/255, alpha: 0.9)
+        let landFill =
+            isDark
+            ? UIColor(red: 31 / 255, green: 31 / 255, blue: 29 / 255, alpha: 1)
+            : UIColor(red: 244 / 255, green: 243 / 255, blue: 240 / 255, alpha: 1)
+        let landStroke =
+            isDark
+            ? UIColor(red: 58 / 255, green: 57 / 255, blue: 53 / 255, alpha: 0.75)
+            : UIColor(red: 217 / 255, green: 215 / 255, blue: 210 / 255, alpha: 0.9)
 
         let cullMargin: CGFloat = 120
         for city in assets.cities {
@@ -2386,7 +2457,9 @@ private final class TripVideoFrameRenderer {
             let maxPX = corners.map(\.x).max() ?? 0
             let minPY = corners.map(\.y).min() ?? 0
             let maxPY = corners.map(\.y).max() ?? 0
-            if maxPX < -cullMargin || minPX > size.width + cullMargin || maxPY < -cullMargin || minPY > size.height + cullMargin {
+            if maxPX < -cullMargin || minPX > size.width + cullMargin || maxPY < -cullMargin
+                || minPY > size.height + cullMargin
+            {
                 continue
             }
 
@@ -2458,7 +2531,8 @@ private final class TripVideoFrameRenderer {
         ctx.saveGState()
 
         // Planned dashed full route
-        let plannedPts: [CGPoint?] = externalMap?.plannedRoute
+        let plannedPts: [CGPoint?] =
+            externalMap?.plannedRoute
             ?? plan.plannedRoute.map { camera.projectWithClip(lat: $0.latitude, lng: $0.longitude, in: size) }
         if plannedPts.count >= 2 {
             let path = buildPolylinePath(from: plannedPts)
@@ -2475,7 +2549,8 @@ private final class TripVideoFrameRenderer {
         }
 
         // Drawn active route with subtle outer glow + crisp core
-        let drawnPts: [CGPoint?] = externalMap?.drawnRoute
+        let drawnPts: [CGPoint?] =
+            externalMap?.drawnRoute
             ?? state.drawnRoute.map { camera.projectWithClip(lat: $0.latitude, lng: $0.longitude, in: size) }
         if drawnPts.count >= 2 {
             let path = buildPolylinePath(from: drawnPts)
@@ -2511,8 +2586,10 @@ private final class TripVideoFrameRenderer {
             if !isCurrent && !seenPlaces.insert(key).inserted { continue }
             seenPlaces.insert(key)
 
-            guard let pt = externalMap?.stopPoints[stop.stopIndex]
-                ?? camera.projectWithClip(lat: coord.latitude, lng: coord.longitude, in: size) else {
+            guard
+                let pt = externalMap?.stopPoints[stop.stopIndex]
+                    ?? camera.projectWithClip(lat: coord.latitude, lng: coord.longitude, in: size)
+            else {
                 continue
             }
             if pt.x < -80 || pt.x > size.width + 80 || pt.y < -80 || pt.y > size.height + 80 {
@@ -2537,12 +2614,14 @@ private final class TripVideoFrameRenderer {
 
         // Moving transport vehicle head badge
         if let tip = state.activeTip,
-           let pt = externalMap?.activeTip ?? camera.projectWithClip(lat: tip.latitude, lng: tip.longitude, in: size) {
+            let pt = externalMap?.activeTip ?? camera.projectWithClip(lat: tip.latitude, lng: tip.longitude, in: size)
+        {
             let badgeR: CGFloat = 24
             let badgeRect = CGRect(x: pt.x - badgeR, y: pt.y - badgeR, width: badgeR * 2, height: badgeR * 2)
 
             ctx.saveGState()
-            ctx.setShadow(offset: CGSize(width: 0, height: 4), blur: 14, color: UIColor.black.withAlphaComponent(0.28).cgColor)
+            ctx.setShadow(
+                offset: CGSize(width: 0, height: 4), blur: 14, color: UIColor.black.withAlphaComponent(0.28).cgColor)
             ctx.setFillColor(accentColor.cgColor)
             ctx.fillEllipse(in: badgeRect)
             ctx.restoreGState()
@@ -2561,8 +2640,10 @@ private final class TripVideoFrameRenderer {
 
         // Active stop floating place label pill
         if let (labelCoord, text) = state.activePlaceLabel,
-           !text.isEmpty,
-           let pt = externalMap?.activePlaceLabel ?? camera.projectWithClip(lat: labelCoord.latitude, lng: labelCoord.longitude, in: size) {
+            !text.isEmpty,
+            let pt = externalMap?.activePlaceLabel
+                ?? camera.projectWithClip(lat: labelCoord.latitude, lng: labelCoord.longitude, in: size)
+        {
             let font = UIFont.systemFont(ofSize: 25, weight: .semibold)
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: font,
@@ -2579,8 +2660,13 @@ private final class TripVideoFrameRenderer {
             let clampedY = max(mapWin.minY + 10, min(mapWin.maxY - pillH - 12, rawY))
             let pillRect = CGRect(x: clampedX, y: clampedY, width: pillW, height: pillH)
 
-            drawRoundedCard(rect: pillRect, cornerRadius: pillH / 2, fill: surfaceColor.withAlphaComponent(0.94), border: borderColor, shadowAlpha: 0.16, in: ctx)
-            attrStr.draw(in: CGRect(x: pillRect.minX + 19, y: pillRect.midY - textSize.height / 2, width: pillW - 38, height: textSize.height))
+            drawRoundedCard(
+                rect: pillRect, cornerRadius: pillH / 2, fill: surfaceColor.withAlphaComponent(0.94),
+                border: borderColor, shadowAlpha: 0.16, in: ctx)
+            attrStr.draw(
+                in: CGRect(
+                    x: pillRect.minX + 19, y: pillRect.midY - textSize.height / 2, width: pillW - 38,
+                    height: textSize.height))
         }
 
         ctx.restoreGState()
@@ -2592,15 +2678,23 @@ private final class TripVideoFrameRenderer {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
 
         // Top scrim
-        let topColors = [bgColor.withAlphaComponent(0.86).cgColor, bgColor.withAlphaComponent(0.32).cgColor, bgColor.withAlphaComponent(0.0).cgColor] as CFArray
+        let topColors =
+            [
+                bgColor.withAlphaComponent(0.86).cgColor, bgColor.withAlphaComponent(0.32).cgColor,
+                bgColor.withAlphaComponent(0.0).cgColor,
+            ] as CFArray
         if let topGrad = CGGradient(colorsSpace: colorSpace, colors: topColors, locations: [0, 0.55, 1]) {
-            ctx.drawLinearGradient(topGrad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: safeInsets.top + 220), options: [])
+            ctx.drawLinearGradient(
+                topGrad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: safeInsets.top + 220), options: [])
         }
 
         // Bottom scrim
-        let bottomColors = [bgColor.withAlphaComponent(0.0).cgColor, bgColor.withAlphaComponent(0.74).cgColor] as CFArray
+        let bottomColors =
+            [bgColor.withAlphaComponent(0.0).cgColor, bgColor.withAlphaComponent(0.74).cgColor] as CFArray
         if let botGrad = CGGradient(colorsSpace: colorSpace, colors: bottomColors, locations: [0, 1]) {
-            ctx.drawLinearGradient(botGrad, start: CGPoint(x: 0, y: size.height - safeInsets.bottom - 180), end: CGPoint(x: 0, y: size.height), options: [])
+            ctx.drawLinearGradient(
+                botGrad, start: CGPoint(x: 0, y: size.height - safeInsets.bottom - 180),
+                end: CGPoint(x: 0, y: size.height), options: [])
         }
     }
 
@@ -2627,14 +2721,17 @@ private final class TripVideoFrameRenderer {
 
         // Right: Brand Pill
         let brandFont = UIFont.systemFont(ofSize: 24, weight: .semibold)
-        let brandStr = NSAttributedString(string: plan.spaceName, attributes: [.font: brandFont, .foregroundColor: inkColor])
+        let brandStr = NSAttributedString(
+            string: plan.spaceName, attributes: [.font: brandFont, .foregroundColor: inkColor])
         let brandSize = brandStr.size()
         let pillH: CGFloat = 54
         let iconSpace: CGFloat = assets.brandIcon != nil ? 38 : 0
         let pillW = min(340, brandSize.width + iconSpace + 44)
         let pillRect = CGRect(x: safe.maxX - pillW, y: safe.minY + 8, width: pillW, height: pillH)
 
-        drawRoundedCard(rect: pillRect, cornerRadius: pillH / 2, fill: surfaceColor.withAlphaComponent(0.90), border: borderColor, shadowAlpha: 0.12, in: ctx)
+        drawRoundedCard(
+            rect: pillRect, cornerRadius: pillH / 2, fill: surfaceColor.withAlphaComponent(0.90), border: borderColor,
+            shadowAlpha: 0.12, in: ctx)
 
         var textX = pillRect.minX + 20
         if let brandCG = assets.brandIcon {
@@ -2642,7 +2739,10 @@ private final class TripVideoFrameRenderer {
             UIImage(cgImage: brandCG).draw(in: iconRect)
             textX += 38
         }
-        brandStr.draw(in: CGRect(x: textX, y: pillRect.midY - brandSize.height / 2, width: pillRect.maxX - textX - 18, height: brandSize.height))
+        brandStr.draw(
+            in: CGRect(
+                x: textX, y: pillRect.midY - brandSize.height / 2, width: pillRect.maxX - textX - 18,
+                height: brandSize.height))
     }
 
     // MARK: - 5A. Intro Editorial Card
@@ -2662,7 +2762,9 @@ private final class TripVideoFrameRenderer {
 
         ctx.saveGState()
         ctx.setAlpha(appear)
-        drawRoundedCard(rect: cardRect, cornerRadius: 42, fill: surfaceColor.withAlphaComponent(0.94), border: borderColor, shadowAlpha: 0.20, in: ctx)
+        drawRoundedCard(
+            rect: cardRect, cornerRadius: 42, fill: surfaceColor.withAlphaComponent(0.94), border: borderColor,
+            shadowAlpha: 0.20, in: ctx)
 
         // Eyebrow pill
         let eyebrow = NSAttributedString(
@@ -2670,7 +2772,8 @@ private final class TripVideoFrameRenderer {
             attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .semibold), .foregroundColor: accentColor]
         )
         let ebSize = eyebrow.size()
-        let ebPill = CGRect(x: cardRect.midX - (ebSize.width + 36) / 2, y: cardRect.minY + 42, width: ebSize.width + 36, height: 42)
+        let ebPill = CGRect(
+            x: cardRect.midX - (ebSize.width + 36) / 2, y: cardRect.minY + 42, width: ebSize.width + 36, height: 42)
         let ebPath = UIBezierPath(roundedRect: ebPill, cornerRadius: 21)
         ctx.addPath(ebPath.cgPath)
         ctx.setFillColor(accentColor.withAlphaComponent(0.12).cgColor)
@@ -2719,13 +2822,18 @@ private final class TripVideoFrameRenderer {
             let order: [Int] = covers.count == 3 ? [0, 2, 1] : Array(covers.indices)
             for idx in order {
                 let media = covers[idx]
-                let angleDeg: CGFloat = covers.count == 3 ? (idx == 0 ? -6.5 : (idx == 2 ? 6.5 : 0)) : (idx == 0 ? -4 : 4)
-                let frameRect = CGRect(x: startX + CGFloat(idx) * step, y: baseY + (idx == 1 ? -8 : 4), width: thumbSize, height: thumbSize)
+                let angleDeg: CGFloat =
+                    covers.count == 3 ? (idx == 0 ? -6.5 : (idx == 2 ? 6.5 : 0)) : (idx == 0 ? -4 : 4)
+                let frameRect = CGRect(
+                    x: startX + CGFloat(idx) * step, y: baseY + (idx == 1 ? -8 : 4), width: thumbSize, height: thumbSize
+                )
                 ctx.saveGState()
                 ctx.translateBy(x: frameRect.midX, y: frameRect.midY)
                 ctx.rotate(by: angleDeg * .pi / 180.0)
                 let localRect = CGRect(x: -thumbSize / 2, y: -thumbSize / 2, width: thumbSize, height: thumbSize)
-                drawRoundedCard(rect: localRect, cornerRadius: 20, fill: surfaceColor, border: borderColor, shadowAlpha: 0.22, in: ctx)
+                drawRoundedCard(
+                    rect: localRect, cornerRadius: 20, fill: surfaceColor, border: borderColor, shadowAlpha: 0.22,
+                    in: ctx)
                 let imgRect = localRect.insetBy(dx: 8, dy: 8)
                 drawAspectFillImage(assets.mediaImages[media.id], in: imgRect, cornerRadius: 14, ctx: ctx)
                 ctx.restoreGState()
@@ -2783,7 +2891,8 @@ private final class TripVideoFrameRenderer {
         ctx.rotate(by: tiltDeg * .pi / 180.0)
         let local = CGRect(x: -cardW / 2, y: -cardH / 2, width: cardW, height: cardH)
 
-        drawRoundedCard(rect: local, cornerRadius: 30, fill: surfaceColor, border: borderColor, shadowAlpha: 0.24, in: ctx)
+        drawRoundedCard(
+            rect: local, cornerRadius: 30, fill: surfaceColor, border: borderColor, shadowAlpha: 0.24, in: ctx)
 
         var cursorY = local.minY + 22
         let padX: CGFloat = 22
@@ -2794,13 +2903,16 @@ private final class TripVideoFrameRenderer {
             let photoRect = CGRect(x: local.minX + padX, y: cursorY, width: innerW, height: photoH)
             let safeIdx = max(0, min(photoIndex, stop.images.count - 1))
             if photoCrossfade < 0.99 && safeIdx > 0 {
-                drawAspectFillImage(assets.mediaImages[stop.images[safeIdx - 1].id], in: photoRect, cornerRadius: 18, ctx: ctx)
+                drawAspectFillImage(
+                    assets.mediaImages[stop.images[safeIdx - 1].id], in: photoRect, cornerRadius: 18, ctx: ctx)
                 ctx.saveGState()
                 ctx.setAlpha(appear * photoCrossfade)
-                drawAspectFillImage(assets.mediaImages[stop.images[safeIdx].id], in: photoRect, cornerRadius: 18, ctx: ctx)
+                drawAspectFillImage(
+                    assets.mediaImages[stop.images[safeIdx].id], in: photoRect, cornerRadius: 18, ctx: ctx)
                 ctx.restoreGState()
             } else {
-                drawAspectFillImage(assets.mediaImages[stop.images[safeIdx].id], in: photoRect, cornerRadius: 18, ctx: ctx)
+                drawAspectFillImage(
+                    assets.mediaImages[stop.images[safeIdx].id], in: photoRect, cornerRadius: 18, ctx: ctx)
             }
 
             if stop.images.count > 1 {
@@ -2812,7 +2924,8 @@ private final class TripVideoFrameRenderer {
                     ]
                 )
                 let bSize = badgeStr.size()
-                let bRect = CGRect(x: photoRect.maxX - bSize.width - 34, y: photoRect.minY + 14, width: bSize.width + 22, height: 34)
+                let bRect = CGRect(
+                    x: photoRect.maxX - bSize.width - 34, y: photoRect.minY + 14, width: bSize.width + 22, height: 34)
                 let bPath = UIBezierPath(roundedRect: bRect, cornerRadius: 17)
                 ctx.addPath(bPath.cgPath)
                 ctx.setFillColor(UIColor.black.withAlphaComponent(0.58).cgColor)
@@ -2831,7 +2944,8 @@ private final class TripVideoFrameRenderer {
             UIImage(cgImage: pinCG).draw(in: CGRect(x: headerX, y: cursorY + 4, width: 24, height: 24))
             headerX += 32
         }
-        let placeTitle = plan.isOrganization
+        let placeTitle =
+            plan.isOrganization
             ? "\(stop.shortPlaceName)  ·  \(stop.moment.authorName)"
             : stop.shortPlaceName
         let placeStr = NSAttributedString(
@@ -2854,7 +2968,9 @@ private final class TripVideoFrameRenderer {
                     .paragraphStyle: para,
                 ]
             )
-            captionStr.draw(with: CGRect(x: local.minX + padX + 4, y: cursorY, width: innerW - 8, height: 112), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
+            captionStr.draw(
+                with: CGRect(x: local.minX + padX + 4, y: cursorY, width: innerW - 8, height: 112),
+                options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
             cursorY += captionH
         }
 
@@ -2873,11 +2989,16 @@ private final class TripVideoFrameRenderer {
             }
 
             let itemsJoined = cost.items.joined(separator: "、")
-            let label = itemsJoined.isEmpty ? (cost.kind == .food ? String(localized: "美食") : String(localized: "花费")) : itemsJoined
+            let label =
+                itemsJoined.isEmpty
+                ? (cost.kind == .food ? String(localized: "美食") : String(localized: "花费")) : itemsJoined
             let amountText = cost.amount.map { GeoMath.formatCurrency($0, currency: cost.currency) } ?? ""
             let amountAttr = NSAttributedString(
                 string: amountText,
-                attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: 22, weight: .semibold), .foregroundColor: inkSecondaryColor]
+                attributes: [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: 22, weight: .semibold),
+                    .foregroundColor: inkSecondaryColor,
+                ]
             )
             let amountW = amountText.isEmpty ? 0 : amountAttr.size().width + 18
 
@@ -2885,10 +3006,14 @@ private final class TripVideoFrameRenderer {
                 string: label,
                 attributes: [.font: UIFont.systemFont(ofSize: 22, weight: .medium), .foregroundColor: inkColor]
             )
-            labelAttr.draw(in: CGRect(x: cx, y: chipRect.midY - 14, width: max(60, chipRect.maxX - cx - amountW - 16), height: 28))
+            labelAttr.draw(
+                in: CGRect(x: cx, y: chipRect.midY - 14, width: max(60, chipRect.maxX - cx - amountW - 16), height: 28))
 
             if !amountText.isEmpty {
-                amountAttr.draw(at: CGPoint(x: chipRect.maxX - amountAttr.size().width - 16, y: chipRect.midY - amountAttr.size().height / 2))
+                amountAttr.draw(
+                    at: CGPoint(
+                        x: chipRect.maxX - amountAttr.size().width - 16, y: chipRect.midY - amountAttr.size().height / 2
+                    ))
             }
         }
 
@@ -2916,7 +3041,9 @@ private final class TripVideoFrameRenderer {
 
         ctx.saveGState()
         ctx.setAlpha(appear)
-        drawRoundedCard(rect: cardRect, cornerRadius: 42, fill: surfaceColor.withAlphaComponent(0.95), border: borderColor, shadowAlpha: 0.22, in: ctx)
+        drawRoundedCard(
+            rect: cardRect, cornerRadius: 42, fill: surfaceColor.withAlphaComponent(0.95), border: borderColor,
+            shadowAlpha: 0.22, in: ctx)
 
         var y = cardRect.minY + 42
 
@@ -2925,14 +3052,20 @@ private final class TripVideoFrameRenderer {
         eyebrowPara.alignment = .center
         NSAttributedString(
             string: String(localized: "旅程回顾"),
-            attributes: [.font: UIFont.systemFont(ofSize: 25, weight: .semibold), .foregroundColor: accentColor, .paragraphStyle: eyebrowPara]
+            attributes: [
+                .font: UIFont.systemFont(ofSize: 25, weight: .semibold), .foregroundColor: accentColor,
+                .paragraphStyle: eyebrowPara,
+            ]
         ).draw(in: CGRect(x: cardRect.minX + 40, y: y, width: cardW - 80, height: 34))
         y += 40
 
         // Title
         NSAttributedString(
             string: plan.trip.title,
-            attributes: [.font: UIFont.systemFont(ofSize: 48, weight: .bold), .foregroundColor: inkColor, .paragraphStyle: eyebrowPara, .kern: -0.6]
+            attributes: [
+                .font: UIFont.systemFont(ofSize: 48, weight: .bold), .foregroundColor: inkColor,
+                .paragraphStyle: eyebrowPara, .kern: -0.6,
+            ]
         ).draw(in: CGRect(x: cardRect.minX + 40, y: y, width: cardW - 80, height: 64))
         y += 78
 
@@ -2958,7 +3091,9 @@ private final class TripVideoFrameRenderer {
 
             NSAttributedString(
                 string: stat.value,
-                attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: 38, weight: .bold), .foregroundColor: inkColor]
+                attributes: [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: 38, weight: .bold), .foregroundColor: inkColor,
+                ]
             ).draw(in: CGRect(x: cellRect.minX + 20, y: cellRect.minY + 18, width: cellW - 40, height: 46))
 
             NSAttributedString(
@@ -3046,7 +3181,9 @@ private final class TripVideoFrameRenderer {
     ) {
         let path = UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius)
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: 14), blur: 36, color: UIColor.black.withAlphaComponent(shadowAlpha).cgColor)
+        ctx.setShadow(
+            offset: CGSize(width: 0, height: 14), blur: 36, color: UIColor.black.withAlphaComponent(shadowAlpha).cgColor
+        )
         ctx.addPath(path.cgPath)
         ctx.setFillColor(fill.cgColor)
         ctx.fillPath()
@@ -3104,10 +3241,11 @@ private final class TripVideoFrameRenderer {
         }
         let nights = to.day - from.day
         guard fraction > 0,
-              nights >= 0, nights <= 1,
-              let startMin = parseMinutes(from.time),
-              let endMin = parseMinutes(to.time),
-              endMin + nights * 1440 >= startMin else {
+            nights >= 0, nights <= 1,
+            let startMin = parseMinutes(from.time),
+            let endMin = parseMinutes(to.time),
+            endMin + nights * 1440 >= startMin
+        else {
             return PlaybackClock(day: from.day, dateKey: from.dateKey, time: from.time)
         }
         let totalMin = Int(floor(Double(startMin) + Double(endMin + nights * 1440 - startMin) * fraction))

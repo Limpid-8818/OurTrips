@@ -113,9 +113,17 @@
 }
 
 @media (width >= 48.0625rem) and (width < 56rem) {
-  .trip-map-page:has(:is(.trip-map-drawer, .trip-map-trip-list, .trip-map-moments, .trip-map-trip-details):not([hidden], [data-closed]))
+  .trip-map-page:has(
+      :is(
+          .trip-map-drawer,
+          .trip-map-trip-list,
+          .trip-map-moments,
+          .trip-map-trip-details
+        ):not([hidden], [data-closed])
+    )
     .trip-map-toolbar
-    .calendar-back-link > span {
+    .calendar-back-link
+    > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -210,7 +218,7 @@
     }
   }
 
-  &[aria-pressed='true'] {
+  &[aria-pressed="true"] {
     border-color: var(--color-tx);
     background: var(--color-tx);
     color: var(--color-bg);
@@ -221,7 +229,7 @@
     opacity: 0.4;
   }
 
-  &[aria-busy='true'] {
+  &[aria-busy="true"] {
     cursor: progress;
   }
 
@@ -291,7 +299,7 @@
   }
 
   .trip-map-legend__label::before {
-    content: '’';
+    content: "’";
   }
 }
 
@@ -532,7 +540,8 @@
 /* The map's settings, a modal sidebar over the others, the map left in sight behind it. */
 .trip-map-settings {
   position: fixed;
-  inset: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right))
+  inset: calc(1rem + env(safe-area-inset-top))
+    calc(1rem + env(safe-area-inset-right))
     calc(1rem + env(safe-area-inset-bottom)) auto;
   z-index: 20;
   /* Wide enough for the five lights in one row. */
@@ -686,7 +695,7 @@
       border-radius: 9999px;
       background: var(--color-bg);
       box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-      content: '';
+      content: "";
       transition: translate 0.15s;
     }
 
@@ -778,7 +787,7 @@
       height: 0.25rem;
       border-radius: 9999px;
       background: var(--color-border);
-      content: '';
+      content: "";
       translate: -50% 0;
     }
   }
@@ -1005,7 +1014,11 @@
   }
 }
 
-:is(.trip-map-lightbox__close, .trip-map-lightbox__previous, .trip-map-lightbox__next) {
+:is(
+  .trip-map-lightbox__close,
+  .trip-map-lightbox__previous,
+  .trip-map-lightbox__next
+) {
   position: fixed;
   z-index: 1;
   display: flex;

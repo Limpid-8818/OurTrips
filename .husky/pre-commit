@@ -1,0 +1,11 @@
+pnpm lint:staged
+pnpm typecheck
+pnpm check:deps:commit
+
+if git diff --cached --name-only | grep -qx 'src/client/styles/tokens.css'; then
+  node ./scripts/check-token-consistency.mjs
+fi
+
+if git diff --cached --name-only | grep -Eq '^(ios/|src/client/styles/tokens\.css$|src/shared/geo\.ts$|public/map/cities\.json$)'; then
+  node ./scripts/check-ios-quality.mjs
+fi

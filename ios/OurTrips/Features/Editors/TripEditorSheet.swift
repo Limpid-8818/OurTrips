@@ -59,7 +59,10 @@ struct TripEditorSheet: View {
                                     .frame(width: 28, height: 28)
                                     .overlay(
                                         Circle()
-                                            .strokeBorder(colorHex.lowercased() == hex.lowercased() ? OTTheme.ink : .clear, lineWidth: 2.5)
+                                            .strokeBorder(
+                                                colorHex.lowercased() == hex.lowercased() ? OTTheme.ink : .clear,
+                                                lineWidth: 2.5
+                                            )
                                             .padding(-3)
                                     )
                             }

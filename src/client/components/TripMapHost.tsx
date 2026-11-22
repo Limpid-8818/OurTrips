@@ -1,82 +1,88 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MomentDTO, PlaceDTO, TripDTO } from '../../shared/types.ts'
-import { createTripMap, type TripMap } from '../../vendor/trip-map/client.ts'
+import { Compass, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MomentDTO, PlaceDTO, TripDTO } from "../../shared/types.ts";
+import { PLACE_KINDS } from "../../shared/types.ts";
+import { createTripMap, type TripMap } from "../../vendor/trip-map/client.ts";
 import {
   buildFogOfWar,
   createYearPalette,
+  type FogRegions,
   formatDateRange,
+  type MapStats,
+  type PlaceMarker,
   renderShortcuts,
   renderTripPanel,
   renderTripStage,
   resolveMessages,
-  type FogRegions,
-  type MapStats,
-  type PlaceMarker,
   type TripSummary,
-} from '../../vendor/trip-map/index.ts'
-import { PLACE_KINDS } from '../../shared/types.ts'
-import { Compass, Sparkles } from 'lucide-react'
-import { fetchApi } from '../lib/api.ts'
+} from "../../vendor/trip-map/index.ts";
+import { fetchApi } from "../lib/api.ts";
 
 const mapStyles = [
-  { id: 'standard', label: '标准', hint: '3D 地形与建筑' },
-  { id: 'faded', label: '淡雅', hint: '3D，颜色柔和' },
-  { id: 'monochrome', label: '单色', hint: '3D，黑白灰' },
-  { id: 'classic', label: '经典', hint: '2D，更流畅' },
-] as const
+  { id: "standard", label: "标准", hint: "3D 地形与建筑" },
+  { id: "faded", label: "淡雅", hint: "3D，颜色柔和" },
+  { id: "monochrome", label: "单色", hint: "3D，黑白灰" },
+  { id: "classic", label: "经典", hint: "2D，更流畅" },
+] as const;
 
 const mapLights = [
-  { id: 'auto', label: '跟随主题' },
-  { id: 'time', label: '按时间' },
-  { id: 'day', label: '白天' },
-  { id: 'dawn', label: '黎明' },
-  { id: 'dusk', label: '黄昏' },
-  { id: 'night', label: '夜晚' },
-] as const
+  { id: "auto", label: "跟随主题" },
+  { id: "time", label: "按时间" },
+  { id: "day", label: "白天" },
+  { id: "dawn", label: "黎明" },
+  { id: "dusk", label: "黄昏" },
+  { id: "night", label: "夜晚" },
+] as const;
 
 const mapLayers = [
-  { id: 'buildings', label: '3D 建筑与地标', hint: '楼房、树木和地标模型' },
-  { id: 'roads', label: '道路名称', hint: '路名和道路编号' },
-  { id: 'pois', label: '商铺与场所', hint: '餐厅、商店、景点等' },
-  { id: 'transit', label: '交通站点', hint: '地铁、车站和机场' },
-  { id: 'landmarks', label: '地标图标', hint: '著名建筑的插画图标' },
-] as const
+  { id: "buildings", label: "3D 建筑与地标", hint: "楼房、树木和地标模型" },
+  { id: "roads", label: "道路名称", hint: "路名和道路编号" },
+  { id: "pois", label: "商铺与场所", hint: "餐厅、商店、景点等" },
+  { id: "transit", label: "交通站点", hint: "地铁、车站和机场" },
+  { id: "landmarks", label: "地标图标", hint: "著名建筑的插画图标" },
+] as const;
 
 const mapProjections = [
-  { id: 'globe', label: '地球', hint: '缩小时是球体' },
-  { id: 'mercator', label: '平面', hint: '始终展开平铺' },
-] as const
+  { id: "globe", label: "地球", hint: "缩小时是球体" },
+  { id: "mercator", label: "平面", hint: "始终展开平铺" },
+] as const;
 
-const messages = resolveMessages()
+const messages = resolveMessages();
 
 function buildSpaceUrls(spaceSlug: string, revision: number) {
-  const esc = encodeURIComponent(spaceSlug)
-  const prefix = `/s/${esc}`
-  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const mapPat = new RegExp(`^${escapedPrefix}\\/map\\/(?:(\\d{4})\\/(?:(\\d{2})\\/)?)?(?:place\\/([^/]+)\\/)?$`)
-  const tripListPat = new RegExp(`^${escapedPrefix}\\/trips?\\/(?:(\\d{4})\\/(?:(\\d{2})\\/)?)?$`)
-  const pickedTripPat = new RegExp(`^${escapedPrefix}\\/trip\\/([^/]+)\\/$`)
-  const playingTripPat = new RegExp(`^${escapedPrefix}\\/trip\\/([^/]+)\\/play\\/(?:([^/]+)\\/)?$`)
+  const esc = encodeURIComponent(spaceSlug);
+  const prefix = `/s/${esc}`;
+  const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mapPat = new RegExp(
+    `^${escapedPrefix}\\/map\\/(?:(\\d{4})\\/(?:(\\d{2})\\/)?)?(?:place\\/([^/]+)\\/)?$`,
+  );
+  const tripListPat = new RegExp(
+    `^${escapedPrefix}\\/trips?\\/(?:(\\d{4})\\/(?:(\\d{2})\\/)?)?$`,
+  );
+  const pickedTripPat = new RegExp(`^${escapedPrefix}\\/trip\\/([^/]+)\\/$`);
+  const playingTripPat = new RegExp(
+    `^${escapedPrefix}\\/trip\\/([^/]+)\\/play\\/(?:([^/]+)\\/)?$`,
+  );
 
-  const withSlash = (p: string) => (p.endsWith('/') ? p : `${p}/`)
+  const withSlash = (p: string) => (p.endsWith("/") ? p : `${p}/`);
   const toPeriod = (y?: string, m?: string) => {
-    if (!y) return undefined
-    const month = m === undefined ? undefined : Number(m)
-    if (month !== undefined && (month < 1 || month > 12)) return undefined
-    return { year: Number(y), month }
-  }
+    if (!y) return undefined;
+    const month = m === undefined ? undefined : Number(m);
+    if (month !== undefined && (month < 1 || month > 12)) return undefined;
+    return { year: Number(y), month };
+  };
   const segPeriod = (period?: { year: number; month?: number }) =>
     period
-      ? `${period.year}/${period.month === undefined ? '' : `${String(period.month).padStart(2, '0')}/`}`
-      : ''
+      ? `${period.year}/${period.month === undefined ? "" : `${String(period.month).padStart(2, "0")}/`}`
+      : "";
   const decode = (s?: string) => {
-    if (s === undefined) return undefined
+    if (s === undefined) return undefined;
     try {
-      return decodeURIComponent(s)
+      return decodeURIComponent(s);
     } catch {
-      return undefined
+      return undefined;
     }
-  }
+  };
 
   return {
     getPlaceUrl: (id: string) =>
@@ -89,50 +95,55 @@ function buildSpaceUrls(spaceSlug: string, revision: number) {
       `/api/spaces/${esc}/fragments/moments/${year}?v=${revision}`,
     isMapPath: (pathname: string) => mapPat.test(withSlash(pathname)),
     getPeriod: (pathname: string) => {
-      const m = withSlash(pathname).match(mapPat)
-      return m ? toPeriod(m[1], m[2]) : undefined
+      const m = withSlash(pathname).match(mapPat);
+      return m ? toPeriod(m[1], m[2]) : undefined;
     },
-    getPlaceId: (pathname: string) => decode(withSlash(pathname).match(mapPat)?.[3]),
+    getPlaceId: (pathname: string) =>
+      decode(withSlash(pathname).match(mapPat)?.[3]),
     getMapPath: (period?: { year: number; month?: number }, place?: string) =>
-      `${prefix}/map/${segPeriod(period)}${place ? `place/${encodeURIComponent(place)}/` : ''}`,
+      `${prefix}/map/${segPeriod(period)}${place ? `place/${encodeURIComponent(place)}/` : ""}`,
     isTripListPath: (pathname: string) => tripListPat.test(withSlash(pathname)),
     getTripListPeriod: (pathname: string) => {
-      const m = withSlash(pathname).match(tripListPat)
-      return m ? toPeriod(m[1], m[2]) : undefined
+      const m = withSlash(pathname).match(tripListPat);
+      return m ? toPeriod(m[1], m[2]) : undefined;
     },
     getTripListPath: (period?: { year: number; month?: number }) =>
       `${prefix}/trip/${segPeriod(period)}`,
-    getTripId: (pathname: string) => decode(withSlash(pathname).match(playingTripPat)?.[1]),
-    getTripStop: (pathname: string) => decode(withSlash(pathname).match(playingTripPat)?.[2]),
+    getTripId: (pathname: string) =>
+      decode(withSlash(pathname).match(playingTripPat)?.[1]),
+    getTripStop: (pathname: string) =>
+      decode(withSlash(pathname).match(playingTripPat)?.[2]),
     getTripPath: (id: string, stop?: string) =>
-      `${prefix}/trip/${encodeURIComponent(id)}/play/${stop ? `${encodeURIComponent(stop)}/` : ''}`,
-    getPickedTripId: (pathname: string) => decode(withSlash(pathname).match(pickedTripPat)?.[1]),
-    getPickedTripPath: (id: string) => `${prefix}/trip/${encodeURIComponent(id)}/`,
-  }
+      `${prefix}/trip/${encodeURIComponent(id)}/play/${stop ? `${encodeURIComponent(stop)}/` : ""}`,
+    getPickedTripId: (pathname: string) =>
+      decode(withSlash(pathname).match(pickedTripPat)?.[1]),
+    getPickedTripPath: (id: string) =>
+      `${prefix}/trip/${encodeURIComponent(id)}/`,
+  };
 }
 
 interface TripMapHostProps {
-  spaceSlug: string
-  spaceName: string
-  mapboxToken: string
-  revision: number
-  openTripListInitially: boolean
-  initialPickedTripId?: string | null
-  places: PlaceDTO[]
-  trips: TripDTO[]
-  moments: MomentDTO[]
-  onAddMomentForPlace: (placeId: string) => void
-  onDeletePlace: (placeId: string) => void
-  onAddMomentForTrip: (tripId: string) => void
-  onAddBillForTrip: (tripId: string) => void
-  onSyncRoutes: () => void
-  onEditTrip: (tripId: string) => void
-  onDeleteTrip: (tripId: string) => void
-  onEditMoment: (momentId: string) => void
-  onDeleteMoment: (momentId: string) => void
-  onDeleteBill: (billId: string) => void
-  onSeedDemo?: () => void
-  seeding?: boolean
+  spaceSlug: string;
+  spaceName: string;
+  mapboxToken: string;
+  revision: number;
+  openTripListInitially: boolean;
+  initialPickedTripId?: string | null;
+  places: PlaceDTO[];
+  trips: TripDTO[];
+  moments: MomentDTO[];
+  onAddMomentForPlace: (placeId: string) => void;
+  onDeletePlace: (placeId: string) => void;
+  onAddMomentForTrip: (tripId: string) => void;
+  onAddBillForTrip: (tripId: string) => void;
+  onSyncRoutes: () => void;
+  onEditTrip: (tripId: string) => void;
+  onDeleteTrip: (tripId: string) => void;
+  onEditMoment: (momentId: string) => void;
+  onDeleteMoment: (momentId: string) => void;
+  onDeleteBill: (billId: string) => void;
+  onSeedDemo?: () => void;
+  seeding?: boolean;
 }
 
 export function TripMapHost({
@@ -158,48 +169,53 @@ export function TripMapHost({
   onSeedDemo,
   seeding,
 }: TripMapHostProps) {
-  const pageRef = useRef<HTMLElement>(null)
-  const [fogBlobUrl, setFogBlobUrl] = useState<string | null>(null)
+  const pageRef = useRef<HTMLElement>(null);
+  const [fogBlobUrl, setFogBlobUrl] = useState<string | null>(null);
 
   const years = useMemo(() => {
-    const set = new Set<number>()
+    const set = new Set<number>();
     moments.forEach((m) => {
-      const y = Number(m.dateKey.slice(0, 4))
-      if (y) set.add(y)
-    })
+      const y = Number(m.dateKey.slice(0, 4));
+      if (y) set.add(y);
+    });
     trips.forEach((t) => {
-      const y = Number(t.startDate.slice(0, 4))
-      if (y) set.add(y)
-    })
-    return [...set].sort((a, b) => a - b)
-  }, [moments, trips])
+      const y = Number(t.startDate.slice(0, 4));
+      if (y) set.add(y);
+    });
+    return [...set].sort((a, b) => a - b);
+  }, [moments, trips]);
 
-  const yearColor = useMemo(() => createYearPalette(years), [years])
+  const yearColor = useMemo(() => createYearPalette(years), [years]);
 
   // Build PlaceMarker[] for the map engine
   const placeMarkers = useMemo<PlaceMarker[]>(() => {
-    const byPlace = new Map<string, MomentDTO[]>()
+    const byPlace = new Map<string, MomentDTO[]>();
     for (const m of moments) {
-      if (!m.placeId) continue
-      const list = byPlace.get(m.placeId) ?? []
-      list.push(m)
-      byPlace.set(m.placeId, list)
+      if (!m.placeId) continue;
+      const list = byPlace.get(m.placeId) ?? [];
+      list.push(m);
+      byPlace.set(m.placeId, list);
     }
 
     return places.map((p) => {
       const list = (byPlace.get(p.id) ?? []).toSorted((a, b) =>
         b.occurredAt.localeCompare(a.occurredAt),
-      )
-      const pYears = [...new Set(list.map((m) => Number(m.dateKey.slice(0, 4))).filter(Boolean))].sort(
-        (a, b) => b - a,
-      )
-      const pMonths = [...new Set(list.map((m) => m.dateKey.slice(0, 7)))].sort((a, b) =>
-        b.localeCompare(a),
-      )
-      const firstYear = pYears[pYears.length - 1] ?? years[0] ?? new Date().getFullYear()
-      const kindLabel = PLACE_KINDS.find((k) => k.id === p.kind)?.label ?? ''
-      const detail = [kindLabel, p.province, p.city, p.district].filter(Boolean).join(' ')
-      const photo = list.flatMap((m) => m.media)[0]?.thumbUrl
+      );
+      const pYears = [
+        ...new Set(
+          list.map((m) => Number(m.dateKey.slice(0, 4))).filter(Boolean),
+        ),
+      ].sort((a, b) => b - a);
+      const pMonths = [...new Set(list.map((m) => m.dateKey.slice(0, 7)))].sort(
+        (a, b) => b.localeCompare(a),
+      );
+      const firstYear =
+        pYears[pYears.length - 1] ?? years[0] ?? new Date().getFullYear();
+      const kindLabel = PLACE_KINDS.find((k) => k.id === p.kind)?.label ?? "";
+      const detail = [kindLabel, p.province, p.city, p.district]
+        .filter(Boolean)
+        .join(" ");
+      const photo = list.flatMap((m) => m.media)[0]?.thumbUrl;
 
       return {
         id: p.id,
@@ -214,9 +230,9 @@ export function TripMapHost({
         detail: detail || undefined,
         kind: p.kind,
         photo,
-      }
-    })
-  }, [places, moments, years, yearColor])
+      };
+    });
+  }, [places, moments, years, yearColor]);
 
   // Build TripSummary[] for the map engine
   const tripSummaries = useMemo<TripSummary[]>(() => {
@@ -231,12 +247,12 @@ export function TripMapHost({
         line: seg.coordinates,
         straight: seg.straight,
       })),
-    }))
-  }, [trips, yearColor])
+    }));
+  }, [trips, yearColor]);
 
   const stats = useMemo<MapStats>(() => {
-    const firstYear = years[0] ?? new Date().getFullYear()
-    const lastYear = years[years.length - 1] ?? firstYear
+    const firstYear = years[0] ?? new Date().getFullYear();
+    const lastYear = years[years.length - 1] ?? firstYear;
     return {
       drivingKm: trips.reduce((s, t) => s + t.drivingKm, 0),
       firstYear,
@@ -244,56 +260,60 @@ export function TripMapHost({
       moments: moments.length,
       places: places.length,
       trips: trips.length,
-    }
-  }, [years, trips, moments.length, places.length])
+    };
+  }, [years, trips, moments.length, places.length]);
 
   // Precompute true FogOfWar JSON Blob URL from real /map/cities.json polygons
   useEffect(() => {
-    let active = true
-    let createdUrl: string | null = null
+    let active = true;
+    let createdUrl: string | null = null;
 
-    fetch('/map/cities.json')
+    fetch("/map/cities.json")
       .then((r) => (r.ok ? (r.json() as Promise<FogRegions>) : null))
       .then((regions) => {
-        if (!active || !regions) return
+        if (!active || !regions) return;
         const weighted = placeMarkers.map((p) => ({
           latitude: p.latitude,
           longitude: p.longitude,
           weight: Math.max(1, p.count),
-        }))
-        const fog = buildFogOfWar(regions, weighted)
+        }));
+        const fog = buildFogOfWar(regions, weighted);
         createdUrl = URL.createObjectURL(
-          new Blob([JSON.stringify(fog)], { type: 'application/json' }),
-        )
-        setFogBlobUrl(createdUrl)
+          new Blob([JSON.stringify(fog)], { type: "application/json" }),
+        );
+        setFogBlobUrl(createdUrl);
       })
-      .catch(() => {})
+      .catch(() => {});
 
     return () => {
-      active = false
-      if (createdUrl) URL.revokeObjectURL(createdUrl)
-    }
-  }, [placeMarkers])
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [placeMarkers]);
 
   // Mount createTripMap instance
   useEffect(() => {
-    const page = pageRef.current
-    if (!page || !mapboxToken) return
+    const page = pageRef.current;
+    if (!page || !mapboxToken) return;
 
-    const urls = buildSpaceUrls(spaceSlug, revision)
+    const urls = buildSpaceUrls(spaceSlug, revision);
 
     // Ensure initial browser pathname matches expected trip-list or picked-trip state
     if (initialPickedTripId) {
-      window.history.replaceState(null, '', urls.getPickedTripPath(initialPickedTripId))
+      window.history.replaceState(
+        null,
+        "",
+        urls.getPickedTripPath(initialPickedTripId),
+      );
     } else if (openTripListInitially) {
-      window.history.replaceState(null, '', urls.getTripListPath())
+      window.history.replaceState(null, "", urls.getTripListPath());
     } else if (
       !urls.isMapPath(window.location.pathname) &&
       !urls.isTripListPath(window.location.pathname) &&
       !urls.getPickedTripId(window.location.pathname) &&
       !urls.getTripId(window.location.pathname)
     ) {
-      window.history.replaceState(null, '', urls.getMapPath())
+      window.history.replaceState(null, "", urls.getMapPath());
     }
 
     const tripMap: TripMap = createTripMap({
@@ -306,28 +326,30 @@ export function TripMapHost({
       urls,
       messages,
       fogUrl: fogBlobUrl ?? undefined,
-      fogRegionsUrl: '/map/cities.json',
+      fogRegionsUrl: "/map/cities.json",
       brand: { name: spaceName },
       screenshotTitle: `${spaceName} · 旅行足迹`,
       siteLine: `${window.location.host}/s/${spaceSlug}`,
       createLightboxMedia: (dialog) => {
-        const img = dialog.querySelector<HTMLImageElement>('[data-ourtrips-lightbox-img]')
+        const img = dialog.querySelector<HTMLImageElement>(
+          "[data-ourtrips-lightbox-img]",
+        );
         return {
           show(item) {
             const src =
               item.dataset.lightboxSrc ||
-              item.getAttribute('href') ||
-              item.querySelector('img')?.getAttribute('src') ||
-              ''
-            if (img) img.src = src
+              item.getAttribute("href") ||
+              item.querySelector("img")?.getAttribute("src") ||
+              "";
+            if (img) img.src = src;
           },
-        }
+        };
       },
-    })
+    });
 
     return () => {
-      tripMap.destroy()
-    }
+      tripMap.destroy();
+    };
   }, [
     spaceSlug,
     spaceName,
@@ -339,54 +361,54 @@ export function TripMapHost({
     fogBlobUrl,
     openTripListInitially,
     initialPickedTripId,
-  ])
+  ]);
 
   // Intercept collaborative action buttons inside server-rendered drawers
   useEffect(() => {
-    const page = pageRef.current
-    if (!page) return
+    const page = pageRef.current;
+    if (!page) return;
 
     const onClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(
-        '[data-ourtrips-add-moment-place],[data-ourtrips-delete-place],[data-ourtrips-add-moment-trip],[data-ourtrips-add-bill-trip],[data-ourtrips-sync-routes],[data-ourtrips-edit-trip],[data-ourtrips-delete-trip],[data-ourtrips-edit-moment],[data-ourtrips-delete-moment],[data-ourtrips-delete-bill]',
-      )
-      if (!target) return
-      e.preventDefault()
-      e.stopPropagation()
+        "[data-ourtrips-add-moment-place],[data-ourtrips-delete-place],[data-ourtrips-add-moment-trip],[data-ourtrips-add-bill-trip],[data-ourtrips-sync-routes],[data-ourtrips-edit-trip],[data-ourtrips-delete-trip],[data-ourtrips-edit-moment],[data-ourtrips-delete-moment],[data-ourtrips-delete-bill]",
+      );
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
 
       if (target.dataset.ourtripsAddMomentPlace) {
-        onAddMomentForPlace(target.dataset.ourtripsAddMomentPlace)
+        onAddMomentForPlace(target.dataset.ourtripsAddMomentPlace);
       } else if (target.dataset.ourtripsDeletePlace) {
-        if (confirm('确定删除这个地点吗？（已有记录不会被删除）')) {
-          onDeletePlace(target.dataset.ourtripsDeletePlace)
+        if (confirm("确定删除这个地点吗？（已有记录不会被删除）")) {
+          onDeletePlace(target.dataset.ourtripsDeletePlace);
         }
       } else if (target.dataset.ourtripsAddMomentTrip) {
-        onAddMomentForTrip(target.dataset.ourtripsAddMomentTrip)
+        onAddMomentForTrip(target.dataset.ourtripsAddMomentTrip);
       } else if (target.dataset.ourtripsAddBillTrip) {
-        onAddBillForTrip(target.dataset.ourtripsAddBillTrip)
+        onAddBillForTrip(target.dataset.ourtripsAddBillTrip);
       } else if (target.dataset.ourtripsSyncRoutes) {
-        onSyncRoutes()
+        onSyncRoutes();
       } else if (target.dataset.ourtripsEditTrip) {
-        onEditTrip(target.dataset.ourtripsEditTrip)
+        onEditTrip(target.dataset.ourtripsEditTrip);
       } else if (target.dataset.ourtripsDeleteTrip) {
-        if (confirm('确定删除这段旅程吗？（记录不会被删除）')) {
-          onDeleteTrip(target.dataset.ourtripsDeleteTrip)
+        if (confirm("确定删除这段旅程吗？（记录不会被删除）")) {
+          onDeleteTrip(target.dataset.ourtripsDeleteTrip);
         }
       } else if (target.dataset.ourtripsEditMoment) {
-        onEditMoment(target.dataset.ourtripsEditMoment)
+        onEditMoment(target.dataset.ourtripsEditMoment);
       } else if (target.dataset.ourtripsDeleteMoment) {
-        if (confirm('确定删除这条旅行记录吗？')) {
-          onDeleteMoment(target.dataset.ourtripsDeleteMoment)
+        if (confirm("确定删除这条旅行记录吗？")) {
+          onDeleteMoment(target.dataset.ourtripsDeleteMoment);
         }
       } else if (target.dataset.ourtripsDeleteBill) {
-        if (confirm('确定删除这笔账单吗？')) {
-          onDeleteBill(target.dataset.ourtripsDeleteBill)
+        if (confirm("确定删除这笔账单吗？")) {
+          onDeleteBill(target.dataset.ourtripsDeleteBill);
         }
       }
-    }
+    };
 
-    page.addEventListener('click', onClick)
-    return () => page.removeEventListener('click', onClick)
+    page.addEventListener("click", onClick);
+    return () => page.removeEventListener("click", onClick);
   }, [
     onAddMomentForPlace,
     onDeletePlace,
@@ -398,37 +420,43 @@ export function TripMapHost({
     onEditMoment,
     onDeleteMoment,
     onDeleteBill,
-  ])
+  ]);
 
-  const urls = useMemo(() => buildSpaceUrls(spaceSlug, revision), [spaceSlug, revision])
-  const momentsById = useMemo(() => new Map(moments.map((m) => [m.id, m])), [moments])
+  const urls = useMemo(
+    () => buildSpaceUrls(spaceSlug, revision),
+    [spaceSlug, revision],
+  );
+  const momentsById = useMemo(
+    () => new Map(moments.map((m) => [m.id, m])),
+    [moments],
+  );
   const tripsByYear = useMemo(() => {
-    const map = new Map<string, TripDTO[]>()
+    const map = new Map<string, TripDTO[]>();
     for (const t of trips) {
-      const y = t.startDate.slice(0, 4)
-      const list = map.get(y) ?? []
-      list.push(t)
-      map.set(y, list)
+      const y = t.startDate.slice(0, 4);
+      const list = map.get(y) ?? [];
+      list.push(t);
+      map.set(y, list);
     }
-    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]))
-  }, [trips])
+    return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [trips]);
 
   const tripTotals = [
     `${trips.length} 段旅程`,
     `${trips.reduce((s, t) => s + t.dayCount, 0)} 天`,
     trips.reduce((s, t) => s + t.drivingKm, 0) > 0
-      ? `${trips.reduce((s, t) => s + t.drivingKm, 0).toLocaleString('zh-CN')} 公里自驾`
-      : '',
+      ? `${trips.reduce((s, t) => s + t.drivingKm, 0).toLocaleString("zh-CN")} 公里自驾`
+      : "",
   ]
     .filter(Boolean)
-    .join(' ')
+    .join(" ");
 
   const stageHtml = useMemo(
     () => renderTripStage({ brand: { name: spaceName }, messages }),
     [spaceName],
-  )
-  const panelHtml = useMemo(() => renderTripPanel({ messages }), [])
-  const shortcutsHtml = useMemo(() => renderShortcuts(messages), [])
+  );
+  const panelHtml = useMemo(() => renderTripPanel({ messages }), []);
+  const shortcutsHtml = useMemo(() => renderShortcuts(messages), []);
 
   return (
     <main
@@ -437,10 +465,18 @@ export function TripMapHost({
       data-trip-map
       data-trip-map-token={mapboxToken}
     >
-      <div className="trip-map-canvas" data-trip-map-canvas role="region" aria-label="地点地图" />
+      <div
+        className="trip-map-canvas"
+        data-trip-map-canvas
+        role="region"
+        aria-label="地点地图"
+      />
 
       {/* Map utility toolbar (Reset View, Locate, Settings) positioned below TopBar on the right */}
-      <header className="trip-map-toolbar ourtrips-map-subtoolbar" data-trip-map-toolbar>
+      <header
+        className="trip-map-toolbar ourtrips-map-subtoolbar"
+        data-trip-map-toolbar
+      >
         <div className="trip-map-toolbar__actions">
           <button
             className="trip-map-tool"
@@ -476,7 +512,11 @@ export function TripMapHost({
       </header>
 
       {/* Year Legend, Fog Area Counter & Trip List Opener */}
-      <ol className="trip-map-legend" aria-label="图例：地点按首次记录年份着色" data-trip-map-legend>
+      <ol
+        className="trip-map-legend"
+        aria-label="图例：地点按首次记录年份着色"
+        data-trip-map-legend
+      >
         {years.map((year) => (
           <li key={year}>
             <a
@@ -488,11 +528,15 @@ export function TripMapHost({
             >
               <span
                 className="trip-map-year-dot"
-                style={{ '--year-color': yearColor(year) } as React.CSSProperties}
+                style={
+                  { "--year-color": yearColor(year) } as React.CSSProperties
+                }
                 aria-hidden="true"
               />
               <span className="trip-map-legend__label">
-                <span className="trip-map-legend__century">{String(year).slice(0, 2)}</span>
+                <span className="trip-map-legend__century">
+                  {String(year).slice(0, 2)}
+                </span>
                 {String(year).slice(2)}
               </span>
             </a>
@@ -509,7 +553,11 @@ export function TripMapHost({
             <span className="i-lucide-x" aria-hidden="true" />
           </button>
         </li>
-        <li className="trip-map-legend__fog-area" data-trip-map-fog-area hidden />
+        <li
+          className="trip-map-legend__fog-area"
+          data-trip-map-fog-area
+          hidden
+        />
         {trips.length > 0 && (
           <li className="trip-map-legend__trips">
             <a
@@ -528,8 +576,16 @@ export function TripMapHost({
         正在加载 {places.length} 个地点的 3D 地图…
       </p>
 
-      <section className="trip-map-fallback" data-trip-map-fallback aria-live="polite" hidden>
-        <p className="trip-map-fallback__message" data-trip-map-fallback-message>
+      <section
+        className="trip-map-fallback"
+        data-trip-map-fallback
+        aria-live="polite"
+        hidden
+      >
+        <p
+          className="trip-map-fallback__message"
+          data-trip-map-fallback-message
+        >
           地图暂时无法加载。
         </p>
         <button
@@ -543,10 +599,14 @@ export function TripMapHost({
         </button>
         <div className="trip-map-fallback__places">
           {placeMarkers.map((p) => (
-            <a key={p.id} href={urls.getMapPath(undefined, p.id)} data-trip-map-place={p.id}>
+            <a
+              key={p.id}
+              href={urls.getMapPath(undefined, p.id)}
+              data-trip-map-place={p.id}
+            >
               <span
                 className="trip-map-year-dot"
-                style={{ '--year-color': p.color } as React.CSSProperties}
+                style={{ "--year-color": p.color } as React.CSSProperties}
                 aria-hidden="true"
               />
               <strong>{p.name}</strong>
@@ -592,13 +652,21 @@ export function TripMapHost({
             <span className="i-lucide-x" aria-hidden="true" />
           </button>
         </header>
-        <form className="trip-map-side__content trip-map-settings__form" data-drawer-content>
+        <form
+          className="trip-map-side__content trip-map-settings__form"
+          data-drawer-content
+        >
           <fieldset>
             <legend>样式</legend>
             <div className="trip-map-settings__choices">
               {mapStyles.map((style) => (
                 <label key={style.id} className="trip-map-settings__choice">
-                  <input className="sr-only" type="radio" name="style" value={style.id} />
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="style"
+                    value={style.id}
+                  />
                   <span>{style.label}</span>
                   <small>{style.hint}</small>
                 </label>
@@ -610,7 +678,12 @@ export function TripMapHost({
             <div className="trip-map-settings__chips">
               {mapLights.map((light) => (
                 <label key={light.id} className="trip-map-settings__choice">
-                  <input className="sr-only" type="radio" name="light" value={light.id} />
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="light"
+                    value={light.id}
+                  />
                   <span>{light.label}</span>
                 </label>
               ))}
@@ -646,7 +719,12 @@ export function TripMapHost({
             <div className="trip-map-settings__choices">
               {mapProjections.map((proj) => (
                 <label key={proj.id} className="trip-map-settings__choice">
-                  <input className="sr-only" type="radio" name="projection" value={proj.id} />
+                  <input
+                    className="sr-only"
+                    type="radio"
+                    name="projection"
+                    value={proj.id}
+                  />
                   <span>{proj.label}</span>
                   <small>{proj.hint}</small>
                 </label>
@@ -670,7 +748,12 @@ export function TripMapHost({
                 迷雾地图
                 <small>去过的城市拨开迷雾，记录越多越清晰</small>
               </span>
-              <input type="checkbox" role="switch" data-trip-map-fog autoComplete="off" />
+              <input
+                type="checkbox"
+                role="switch"
+                data-trip-map-fog
+                autoComplete="off"
+              />
             </label>
           </fieldset>
           <div className="trip-map-settings__actions">
@@ -770,7 +853,10 @@ export function TripMapHost({
         <header className="trip-map-side__header">
           <div>
             <p data-trip-map-trip-details-eyebrow />
-            <h1 id="trip-map-trip-details-title" data-trip-map-trip-details-title />
+            <h1
+              id="trip-map-trip-details-title"
+              data-trip-map-trip-details-title
+            />
           </div>
           <button
             className="trip-map-side__close"
@@ -811,7 +897,10 @@ export function TripMapHost({
               <span className="i-lucide-x" aria-hidden="true" />
             </button>
           </header>
-          <div className="trip-map-side__content trip-map-trip-list__content" data-drawer-content>
+          <div
+            className="trip-map-side__content trip-map-trip-list__content"
+            data-drawer-content
+          >
             {tripsByYear.map(([year, yearTrips]) => (
               <section key={year} data-trip-map-trip-year={year}>
                 <h2 className="trip-map-trip-list__year">{year}</h2>
@@ -820,7 +909,7 @@ export function TripMapHost({
                     const covers = trip.momentIds
                       .map((id) => momentsById.get(id))
                       .flatMap((m) => m?.media ?? [])
-                      .slice(0, 3)
+                      .slice(0, 3);
                     return (
                       <li key={trip.id}>
                         <a
@@ -829,29 +918,43 @@ export function TripMapHost({
                           data-trip-map-trip-link={trip.id}
                         >
                           {covers.length > 0 && (
-                            <div className="trip-cover-collage" data-count={covers.length}>
+                            <div
+                              className="trip-cover-collage"
+                              data-count={covers.length}
+                            >
                               {covers.map((c) => (
-                                <img key={c.id} src={c.thumbUrl} alt="" loading="lazy" />
+                                <img
+                                  key={c.id}
+                                  src={c.thumbUrl}
+                                  alt=""
+                                  loading="lazy"
+                                />
                               ))}
                             </div>
                           )}
                           <span className="trip-map-trip-list__text">
-                            <span className="trip-map-trip-list__title">{trip.title}</span>
+                            <span className="trip-map-trip-list__title">
+                              {trip.title}
+                            </span>
                             <span className="trip-map-trip-list__dates">
-                              {formatDateRange(trip.startDate, trip.endDate, 'zh-CN')}
+                              {formatDateRange(
+                                trip.startDate,
+                                trip.endDate,
+                                "zh-CN",
+                              )}
                             </span>
                             <span className="trip-map-trip-list__totals">
                               {trip.dayCount} 天 {trip.placeIds.length} 个地点
                               {trip.drivingKm > 0
-                                ? ` 自驾 ${trip.drivingKm.toLocaleString('zh-CN')} 公里`
+                                ? ` 自驾 ${trip.drivingKm.toLocaleString("zh-CN")} 公里`
                                 : trip.totalKm > 0
-                                  ? ` ${trip.totalKm.toLocaleString('zh-CN')} 公里`
-                                  : ''}
+                                  ? ` ${trip.totalKm.toLocaleString("zh-CN")} 公里`
+                                  : ""}
                             </span>
                           </span>
                         </a>
                       </li>
-                    )
+                    );
                   })}
                 </ul>
               </section>
@@ -861,7 +964,11 @@ export function TripMapHost({
       )}
 
       {/* Photo Lightbox */}
-      <dialog className="trip-map-lightbox" data-trip-map-lightbox aria-label="图片查看器">
+      <dialog
+        className="trip-map-lightbox"
+        data-trip-map-lightbox
+        aria-label="图片查看器"
+      >
         <button
           type="button"
           className="trip-map-lightbox__close"
@@ -881,7 +988,12 @@ export function TripMapHost({
         <img
           data-ourtrips-lightbox-img
           alt=""
-          style={{ maxWidth: '90vw', maxHeight: '85dvh', objectFit: 'contain', borderRadius: '0.5rem' }}
+          style={{
+            maxWidth: "90vw",
+            maxHeight: "85dvh",
+            objectFit: "contain",
+            borderRadius: "0.5rem",
+          }}
         />
         <button
           type="button"
@@ -897,29 +1009,36 @@ export function TripMapHost({
       {places.length === 0 && (
         <div
           style={{
-            position: 'fixed',
+            position: "fixed",
             inset: 0,
             zIndex: 20,
-            display: 'grid',
-            placeItems: 'center',
-            pointerEvents: 'none',
+            display: "grid",
+            placeItems: "center",
+            pointerEvents: "none",
           }}
         >
           <div
             className="auth-card"
-            style={{ textAlign: 'center', pointerEvents: 'auto', maxWidth: '22rem' }}
+            style={{
+              textAlign: "center",
+              pointerEvents: "auto",
+              maxWidth: "22rem",
+            }}
           >
             <Compass size={28} style={{ opacity: 0.65, marginBottom: 8 }} />
-            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.05rem' }}>开启你的第一段旅程</h3>
+            <h3 style={{ margin: "0 0 0.4rem", fontSize: "1.05rem" }}>
+              开启你的第一段旅程
+            </h3>
             <p
               style={{
-                margin: '0 0 1.2rem',
-                fontSize: '0.84rem',
-                color: 'var(--color-tx-2)',
+                margin: "0 0 1.2rem",
+                fontSize: "0.84rem",
+                color: "var(--color-tx-2)",
                 lineHeight: 1.55,
               }}
             >
-              点击右上角「记一笔」上传带定位的照片，或先一键导入示例旅程体验 3D 地图、真实城市迷雾与逐站回放。
+              点击右上角「记一笔」上传带定位的照片，或先一键导入示例旅程体验 3D
+              地图、真实城市迷雾与逐站回放。
             </p>
             {onSeedDemo && (
               <button
@@ -929,12 +1048,12 @@ export function TripMapHost({
                 onClick={onSeedDemo}
               >
                 <Sparkles size={14} />
-                {seeding ? '正在生成示例旅程…' : '一键导入演示旅程'}
+                {seeding ? "正在生成示例旅程…" : "一键导入演示旅程"}
               </button>
             )}
           </div>
         </div>
       )}
     </main>
-  )
+  );
 }

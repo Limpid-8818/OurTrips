@@ -26,7 +26,8 @@ struct MapTabView: View {
 
     private var useMapboxEngine: Bool {
         guard let token = appState.snapshot?.effectiveMapboxToken.trimmingCharacters(in: .whitespacesAndNewlines),
-              !token.isEmpty else {
+            !token.isEmpty
+        else {
             return false
         }
         return MapboxTravelMapView.isSDKLinked
@@ -191,9 +192,10 @@ struct MapTabView: View {
 
             // Empty space editorial welcome card (matching Web MapStage empty overlay)
             if let snapshot = appState.snapshot,
-               snapshot.places.isEmpty,
-               !appState.isPickingCoordinate,
-               playingTrip == nil {
+                snapshot.places.isEmpty,
+                !appState.isPickingCoordinate,
+                playingTrip == nil
+            {
                 emptySpaceWelcomeCard
                     .padding(.horizontal, 28)
                     .environment(\.colorScheme, isMapCanvasDark ? .dark : .light)
@@ -233,7 +235,9 @@ struct MapTabView: View {
                     if appState.isPickingCoordinate {
                         coordinatePickBanner
                     } else if !useMapboxEngine, let snapshot = appState.snapshot {
-                        fallbackStatusChip(hasToken: !snapshot.effectiveMapboxToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        fallbackStatusChip(
+                            hasToken: !snapshot.effectiveMapboxToken.trimmingCharacters(in: .whitespacesAndNewlines)
+                                .isEmpty)
                     }
 
                     Spacer()
@@ -582,24 +586,28 @@ struct MapTabView: View {
         }
 
         let year = appState.mapSelectedYear
-        let filteredMoments = year == nil
+        let filteredMoments =
+            year == nil
             ? snapshot.moments
             : snapshot.moments.filter { Int($0.dateKey.prefix(4)) == year }
-        let filteredTrips = year == nil
+        let filteredTrips =
+            year == nil
             ? snapshot.trips
             : snapshot.trips.filter {
                 let sy = Int($0.startDate.prefix(4)) ?? 0
                 let ey = Int($0.endDate.prefix(4)) ?? 0
                 return sy <= year! && ey >= year!
             }
-        let filteredPlaceCount: Int = if year == nil {
-            snapshot.places.count
-        } else {
-            Set(filteredMoments.compactMap(\.placeId)).union(filteredTrips.flatMap(\.placeIds)).count
-        }
+        let filteredPlaceCount: Int =
+            if year == nil {
+                snapshot.places.count
+            } else {
+                Set(filteredMoments.compactMap(\.placeId)).union(filteredTrips.flatMap(\.placeIds)).count
+            }
         let drivingKm = Int(filteredTrips.reduce(0.0) { $0 + $1.drivingKm }.rounded())
 
-        let isDarkCard = isMapbox
+        let isDarkCard =
+            isMapbox
             ? appState.mapSettings.isMapDark(systemDark: colorScheme == .dark)
             : (colorScheme == .dark)
 
@@ -694,8 +702,9 @@ struct MapTabView: View {
 
     private func syncPlaybackEngineWithAppState() {
         guard let tid = appState.playingTripId,
-              let snapshot = appState.snapshot,
-              let trip = appState.tripsById[tid] else {
+            let snapshot = appState.snapshot,
+            let trip = appState.tripsById[tid]
+        else {
             playbackEngine.stop()
             return
         }

@@ -15,12 +15,14 @@ struct PlacePinView: View {
             ZStack(alignment: .bottomTrailing) {
                 if let coverMedia {
                     ZStack(alignment: .topTrailing) {
-                        AuthenticatedImageView(path: coverMedia.thumbUrl, mimeTypeHint: coverMedia.mimeType, contentMode: .fill)
-                            .frame(width: 40, height: 40)
-                            .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
-                            .padding(2.5)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .shadow(color: .black.opacity(isSelected ? 0.32 : 0.22), radius: isSelected ? 10 : 6, y: 3)
+                        AuthenticatedImageView(
+                            path: coverMedia.thumbUrl, mimeTypeHint: coverMedia.mimeType, contentMode: .fill
+                        )
+                        .frame(width: 40, height: 40)
+                        .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
+                        .padding(2.5)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .shadow(color: .black.opacity(isSelected ? 0.32 : 0.22), radius: isSelected ? 10 : 6, y: 3)
 
                         Circle()
                             .fill(accentColor)
@@ -57,7 +59,9 @@ struct PlacePinView: View {
                     .lineLimit(1)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(OTTheme.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                    .background(
+                        OTTheme.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    )
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
                             .strokeBorder(OTTheme.border.opacity(0.7), lineWidth: 0.5)
