@@ -9,7 +9,8 @@
   grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
   max-width: 60rem;
-  height: calc(100dvh - 4rem);
+  height: max(100dvh, 36rem);
+  padding: var(--app-content-top) 1.25rem 2.5rem;
   margin-inline: auto;
 
   @media (width < 56rem) {
@@ -18,17 +19,14 @@
     align-items: center;
     max-width: 42rem;
     height: auto;
+    align-content: flex-start;
   }
 }
 
 .calendar-page--with-drawer {
-  @media (width < 56rem) {
-    display: none;
-  }
-
-  @media (width >= 56.0625rem) {
-    overflow-y: auto;
-    overscroll-behavior: contain;
+  @media (width >= 56rem) {
+    max-width: calc(60rem + var(--calendar-drawer-width));
+    padding-right: calc(var(--calendar-drawer-width) + 1.25rem);
   }
 }
 
@@ -74,7 +72,7 @@
 
   @media (width < 56rem) {
     position: sticky;
-    top: 0;
+    top: var(--app-content-top);
     z-index: 10;
     order: 1;
     flex-basis: 100%;
@@ -433,7 +431,7 @@
 /* A day's Moments on the right of a wide screen, or the page itself on a phone. */
 .day-drawer {
   position: fixed;
-  inset-block: 0;
+  inset-block: var(--app-content-top) 0;
   right: 0;
   z-index: 40;
   display: flex;
@@ -445,13 +443,10 @@
   box-shadow: -1rem 0 3rem rgb(0 0 0 / 0.07);
 
   @media (width < 56rem) {
-    position: static;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: 0;
+    display: flex;
+    padding: 0 0 env(safe-area-inset-bottom);
     width: 100%;
-    max-width: 42rem;
-    min-height: calc(100dvh - 2rem);
+    min-height: 0;
     margin-inline: auto;
     border: 0;
     box-shadow: none;
@@ -636,7 +631,7 @@ html[data-calendar-day-entering] .day-drawer {
 /* --agenda-top is how far down the sticky date index sits: below the phone's sticky
    month navigation, 2.75rem tall. */
 .calendar-agenda {
-  --agenda-top: 2.75rem;
+  --agenda-top: calc(var(--app-content-top) + 2.75rem);
 
   display: none;
 

@@ -743,7 +743,7 @@ export function MapStage({
   }
 
   return (
-    <div className="map-stage">
+    <div className="map-stage" data-drawer-open={drawerOpen}>
       {/* Main Canvas: Mapbox GL JS or Interactive Vector Fallback */}
       {useMapbox ? (
         <div ref={mapContainerRef} className="map-canvas" />
@@ -1486,6 +1486,7 @@ function VectorFallbackMap({
       {/* Empty Space Welcome Overlay */}
       {places.length === 0 && (
         <div
+          className="map-empty-overlay"
           style={{
             position: 'absolute',
             inset: 0,

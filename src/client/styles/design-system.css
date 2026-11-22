@@ -38,7 +38,8 @@
 
 /* Position map utility buttons cleanly below the floating TopBar */
 .ourtrips-trip-map .ourtrips-map-subtoolbar {
-  top: calc(env(safe-area-inset-top) + 4.1rem);
+  display: flex;
+  top: var(--app-content-top);
   justify-content: flex-end;
   pointer-events: none;
 }
@@ -156,4 +157,20 @@
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+}
+
+.ourtrips-trip-map .trip-map-side {
+  top: calc(var(--app-content-top) + 3rem);
+}
+.ourtrips-trip-map .trip-map-settings {
+  top: var(--app-content-top);
+}
+@media (width < 48rem) {
+  .ourtrips-trip-map .trip-map-side {
+    top: auto;
+    max-height: calc(100dvh - var(--app-content-top) - 3rem);
+  }
+  .ourtrips-trip-map .trip-map-side[data-snap-points] {
+    top: calc(var(--app-content-top) + 3rem);
+  }
 }

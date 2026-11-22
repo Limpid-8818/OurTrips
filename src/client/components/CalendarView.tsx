@@ -249,11 +249,6 @@ export function CalendarView({
       style={
         {
           '--calendar-weeks': desktopCalendarDays.length / 7,
-          paddingTop: '4.6rem',
-          paddingInline: '1.25rem',
-          paddingBottom: '2.5rem',
-          transition: 'padding-right 450ms var(--ease-out)',
-          paddingRight: selectedDate ? 'calc(27rem + 1.5rem)' : '1.25rem',
         } as React.CSSProperties
       }
     >

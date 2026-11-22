@@ -496,7 +496,7 @@ export function ReviewView({
   }
 
   return (
-    <div style={{ maxWidth: '58rem', margin: '0 auto', padding: '5.2rem 1.25rem 4rem' }}>
+    <div className="review-page">
       {/* Year selector & Export Share Card button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1.25rem' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>

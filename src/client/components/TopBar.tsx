@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Calendar,
   ChevronDown,
@@ -55,6 +55,21 @@ export function TopBar({
     }
     document.addEventListener('mousedown', onDocClick)
     return () => document.removeEventListener('mousedown', onDocClick)
+  }, [])
+
+  useLayoutEffect(() => {
+    const header = menuRef.current
+    if (!header) return
+    const updateHeight = () => {
+      document.documentElement.style.setProperty('--topbar-height', `${header.getBoundingClientRect().height}px`)
+    }
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(header)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.removeProperty('--topbar-height')
+    }
   }, [])
 
   const personalSpaces = spaces.filter((s) => s.type === 'personal')
