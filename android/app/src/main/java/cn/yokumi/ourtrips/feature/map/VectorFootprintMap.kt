@@ -1,0 +1,684 @@
+package cn.yokumi.ourtrips.feature.map
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.yokumi.ourtrips.core.designsystem.YearPaletteDefaultColor
+import cn.yokumi.ourtrips.core.geo.CityBoundary
+import cn.yokumi.ourtrips.core.geo.FogOfWar
+import cn.yokumi.ourtrips.core.geo.GeoMath
+import cn.yokumi.ourtrips.core.geo.LatLng
+import cn.yokumi.ourtrips.core.model.MomentDTO
+import cn.yokumi.ourtrips.core.model.PlaceDTO
+import cn.yokumi.ourtrips.core.model.RouteMode
+import cn.yokumi.ourtrips.core.model.TripDTO
+import cn.yokumi.ourtrips.core.ui.tripColor
+import kotlin.math.hypot
+import kotlin.math.max
+
+/** 手势缩放边界与统一 dp 度量常数。 */
+private const val DOUBLE_TAP_SCALE_JUMP = 2.2f
+internal const val MAP_CANVAS_PADDING_DP = 24f
+internal const val PIN_LIFT_DP = 14f
+private const val PIN_HIT_RADIUS_DP = 24f
+private const val ROUTE_HIT_TOLERANCE_DP = 18f
+private val DEFAULT_TOP_CONTROLS_INSET = 86.dp
+private val DEFAULT_BOTTOM_CONTROLS_INSET = 126.dp
+private val FIT_SIDE_PADDING = 44.dp
+private val CENTER_VERTICAL_SHIFT = 40.dp
+private val FIT_MIN_SPAN = 18.dp
+private val FIT_MIN_WIDTH = 120.dp
+private val FIT_MIN_HEIGHT = 140.dp
+private val CITY_CULL_MARGIN = 20.dp
+private val PIN_CULL_MARGIN = 80.dp
+
+/**
+ * 零外部依赖的矢量足迹地图（对齐 iOS VectorFootprintMapView）：
+ * Compose Canvas 自绘经纬网格、城市多边形（雾效）、旅程路线与地点标记，
+ * 支持拖拽平移、捏合缩放、双击缩放、点击选择与相机聚焦。
+ */
+@Composable
+internal fun VectorFootprintMap(
+    places: List<PlaceDTO>,
+    trips: List<TripDTO>,
+    moments: List<MomentDTO>,
+    cities: List<CityBoundary>,
+    selectedYear: Int?,
+    availableYears: List<Int>,
+    showFog: Boolean,
+    showRoutes: Boolean,
+    fogWeights: Map<String, Int>,
+    selectedPlaceId: String?,
+    selectedTripId: String?,
+    cameraRequest: MapCameraRequest?,
+    onSelectPlace: (String) -> Unit,
+    onSelectTrip: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    topControlsInset: Dp = DEFAULT_TOP_CONTROLS_INSET,
+    bottomControlsInset: Dp = DEFAULT_BOTTOM_CONTROLS_INSET,
+    isPickingCoordinate: Boolean = false,
+    onPickCoordinate: ((LatLng) -> Unit)? = null,
+) {
+    val latestIsPicking by rememberUpdatedState(isPickingCoordinate)
+    val latestOnPickCoordinate by rememberUpdatedState(onPickCoordinate)
+    var transform by remember { mutableStateOf(MapTransform()) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    var lastScale by remember { mutableFloatStateOf(1f) }
+    var lastOffset by remember { mutableStateOf(Offset.Zero) }
+
+    val density = LocalDensity.current
+    val viewportPadding = remember(density, topControlsInset, bottomControlsInset) {
+        with(density) {
+            MapViewportPadding(
+                canvasPx = MAP_CANVAS_PADDING_DP.dp.toPx(),
+                topControlsPx = topControlsInset.toPx(),
+                bottomControlsPx = bottomControlsInset.toPx(),
+                sidePx = FIT_SIDE_PADDING.toPx(),
+                centerVerticalShiftPx = CENTER_VERTICAL_SHIFT.toPx(),
+                minFitSpanPx = FIT_MIN_SPAN.toPx(),
+                minFitWidthPx = FIT_MIN_WIDTH.toPx(),
+                minFitHeightPx = FIT_MIN_HEIGHT.toPx(),
+            )
+        }
+    }
+    val bounds = remember(places) { MapProjection.baseBounds(places) }
+
+    // 相机指令：revision 递增时应用目标。
+    LaunchedEffect(cameraRequest?.revision) {
+        val request = cameraRequest ?: return@LaunchedEffect
+        if (canvasSize.width <= 0) return@LaunchedEffect
+        transform = applyCameraTarget(bounds, canvasSize, transform, request.target, viewportPadding)
+        lastScale = transform.scale
+        lastOffset = Offset(transform.offsetX, transform.offsetY)
+    }
+
+    val fogWeightsEffective = if (showFog) fogWeights else emptyMap()
+    val maxWeight = (fogWeightsEffective.values.maxOrNull() ?: 1).coerceAtLeast(1)
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val unlitFill = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+    val inkColor = MaterialTheme.colorScheme.onSurface
+    val labelBackground = MaterialTheme.colorScheme.surface
+    val textMeasurer = rememberTextMeasurer()
+
+    val visibleTrips = remember(trips, selectedYear, showRoutes, selectedTripId) {
+        visibleTrips(
+            trips = trips,
+            selectedYear = selectedYear,
+            showRoutes = showRoutes,
+            selectedTripId = selectedTripId,
+        )
+    }
+    val visiblePlaces = remember(places, trips, selectedTripId, selectedYear, moments) {
+        visiblePlaces(places, trips, moments, selectedTripId, selectedYear)
+    }
+    val activePlaceIds = remember(places, moments, trips, selectedYear) {
+        activePlaceIds(places, moments, trips, selectedYear)
+    }
+
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { canvasSize = it }
+            .pointerInput(showRoutes, selectedYear, trips) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    transform = MapTransform(
+                        scale = MapProjection.clampScale(lastScale * zoom),
+                        offsetX = lastOffset.x + pan.x,
+                        offsetY = lastOffset.y + pan.y,
+                    )
+                    lastScale = transform.scale
+                    lastOffset = Offset(transform.offsetX, transform.offsetY)
+                }
+            }
+            .pointerInput(visibleTrips, visiblePlaces, bounds, canvasSize, transform, viewportPadding) {
+                detectTapGestures(
+                    onTap = { position ->
+                        if (canvasSize.width <= 0) return@detectTapGestures
+                        if (latestIsPicking) {
+                            val picked = MapProjection.unproject(
+                                bounds = bounds,
+                                width = canvasSize.width.toFloat(),
+                                height = canvasSize.height.toFloat(),
+                                transform = transform,
+                                x = position.x,
+                                y = position.y,
+                                paddingPx = viewportPadding.canvasPx,
+                            )
+                            latestOnPickCoordinate?.invoke(picked)
+                            return@detectTapGestures
+                        }
+                        val hitPlace = hitPlace(
+                            places = visiblePlaces,
+                            bounds = bounds,
+                            size = canvasSize,
+                            transform = transform,
+                            density = density.density,
+                            canvasPaddingPx = viewportPadding.canvasPx,
+                            x = position.x,
+                            y = position.y,
+                        )
+                        if (hitPlace != null) {
+                            onSelectPlace(hitPlace)
+                            return@detectTapGestures
+                        }
+                        val hitTrip = hitTripRoute(
+                            trips = visibleTrips,
+                            bounds = bounds,
+                            size = canvasSize,
+                            transform = transform,
+                            density = density.density,
+                            canvasPaddingPx = viewportPadding.canvasPx,
+                            position = position,
+                        )
+                        if (hitTrip != null) onSelectTrip(hitTrip)
+                    },
+                    onDoubleTap = { _ ->
+                        val targetScale = if (transform.scale > DOUBLE_TAP_SCALE_JUMP * 1.0f) {
+                            1f
+                        } else {
+                            (transform.scale * 2f).coerceAtMost(10f)
+                        }
+                        transform = if (targetScale == 1f) {
+                            MapTransform()
+                        } else {
+                            transform.copy(scale = targetScale)
+                        }
+                        lastScale = transform.scale
+                        lastOffset = Offset(transform.offsetX, transform.offsetY)
+                    },
+                )
+            },
+    ) {
+        if (size.width <= 0 || size.height <= 0) return@Canvas
+        val canvasPaddingPx = viewportPadding.canvasPx
+        drawGraticule(bounds, size.width, size.height, transform, canvasPaddingPx, borderColor)
+        drawCities(
+            cities = cities,
+            weights = fogWeightsEffective,
+            maxWeight = maxWeight,
+            bounds = bounds,
+            width = size.width,
+            height = size.height,
+            transform = transform,
+            canvasPaddingPx = canvasPaddingPx,
+            unlitFill = unlitFill,
+            outlineColor = borderColor,
+        )
+        drawRoutes(
+            trips = visibleTrips,
+            allYears = availableYears,
+            focusedTripId = selectedTripId,
+            bounds = bounds,
+            width = size.width,
+            height = size.height,
+            transform = transform,
+            canvasPaddingPx = canvasPaddingPx,
+        )
+        drawPlacePins(
+            places = visiblePlaces,
+            moments = moments,
+            trips = trips,
+            allYears = availableYears,
+            selectedYear = selectedYear,
+            activePlaceIds = activePlaceIds,
+            selectedPlaceId = selectedPlaceId,
+            bounds = bounds,
+            width = size.width,
+            height = size.height,
+            transform = transform,
+            canvasPaddingPx = canvasPaddingPx,
+            inkColor = inkColor,
+            labelBackground = labelBackground,
+            textMeasurer = textMeasurer,
+        )
+    }
+}
+
+// ---- 可见性过滤 ----
+
+private fun visibleTrips(
+    trips: List<TripDTO>,
+    selectedYear: Int?,
+    showRoutes: Boolean,
+    selectedTripId: String?,
+): List<TripDTO> = when {
+    selectedTripId != null && !showRoutes -> trips.filter { it.id == selectedTripId }
+
+    showRoutes -> if (selectedYear == null) {
+        trips
+    } else {
+        trips.filter { it.coversYear(selectedYear) }
+    }
+
+    selectedTripId != null -> trips.filter { it.id == selectedTripId }
+
+    else -> emptyList()
+}
+
+private fun visiblePlaces(
+    places: List<PlaceDTO>,
+    trips: List<TripDTO>,
+    moments: List<MomentDTO>,
+    selectedTripId: String?,
+    selectedYear: Int?,
+): List<PlaceDTO> {
+    val filtered = selectedTripId?.let { tripId ->
+        val trip = trips.firstOrNull { it.id == tripId }
+        if (trip != null && trip.placeIds.isNotEmpty()) {
+            places.filter { it.id in trip.placeIds }
+        } else {
+            places
+        }
+    } ?: places
+
+    if (selectedYear == null) return filtered
+    val activeIds = activePlaceIds(places, moments, trips, selectedYear)
+    return filtered.filter { it.id in activeIds }
+}
+
+private fun activePlaceIds(
+    places: List<PlaceDTO>,
+    moments: List<MomentDTO>,
+    trips: List<TripDTO>,
+    selectedYear: Int?,
+): Set<String> {
+    if (selectedYear == null) return places.map { it.id }.toSet()
+    val ids = mutableSetOf<String>()
+    for (moment in moments) {
+        if (moment.year == selectedYear) {
+            moment.placeId?.let(ids::add)
+        }
+    }
+    for (trip in trips) {
+        if (trip.coversYear(selectedYear)) ids.addAll(trip.placeIds)
+    }
+    return ids
+}
+
+// ---- 命中测试 ----
+
+private fun hitPlace(
+    places: List<PlaceDTO>,
+    bounds: MapBounds,
+    size: IntSize,
+    transform: MapTransform,
+    density: Float,
+    canvasPaddingPx: Float,
+    x: Float,
+    y: Float,
+): String? {
+    val hitRadius = PIN_HIT_RADIUS_DP * density
+    val pinLift = PIN_LIFT_DP * density
+    var bestId: String? = null
+    var bestDist = hitRadius
+    for (place in places) {
+        val point = MapProjection.project(
+            bounds = bounds,
+            width = size.width.toFloat(),
+            height = size.height.toFloat(),
+            transform = transform,
+            lng = place.longitude,
+            lat = place.latitude,
+            paddingPx = canvasPaddingPx,
+        )
+        // 与绘制一致：命中对象是视觉圆心（锚点向上提升 pinLift）。
+        val dist = hypot(point.x - x, (point.y - pinLift) - y)
+        if (dist < bestDist) {
+            bestDist = dist
+            bestId = place.id
+        }
+    }
+    return bestId
+}
+
+private fun hitTripRoute(
+    trips: List<TripDTO>,
+    bounds: MapBounds,
+    size: IntSize,
+    transform: MapTransform,
+    density: Float,
+    canvasPaddingPx: Float,
+    position: Offset,
+): String? {
+    var bestTripId: String? = null
+    var bestDist = ROUTE_HIT_TOLERANCE_DP * density
+    for (trip in trips) {
+        for (segment in trip.segments) {
+            val coords = GeoMath.coordinates(segment)
+            if (coords.size < 2) continue
+            var prev = MapProjection.project(
+                bounds = bounds,
+                width = size.width.toFloat(),
+                height = size.height.toFloat(),
+                transform = transform,
+                lng = coords.first().longitude,
+                lat = coords.first().latitude,
+                paddingPx = canvasPaddingPx,
+            )
+            for (coord in coords.drop(1)) {
+                val next = MapProjection.project(
+                    bounds = bounds,
+                    width = size.width.toFloat(),
+                    height = size.height.toFloat(),
+                    transform = transform,
+                    lng = coord.longitude,
+                    lat = coord.latitude,
+                    paddingPx = canvasPaddingPx,
+                )
+                val dist = GeoMath.pointToSegmentDistance(position.x, position.y, prev.x, prev.y, next.x, next.y)
+                if (dist < bestDist) {
+                    bestDist = dist
+                    bestTripId = trip.id
+                }
+                prev = next
+            }
+        }
+    }
+    return bestTripId
+}
+
+private fun applyCameraTarget(
+    bounds: MapBounds,
+    size: IntSize,
+    current: MapTransform,
+    target: MapCameraTarget,
+    viewportPadding: MapViewportPadding,
+): MapTransform = when (target) {
+    is MapCameraTarget.Place -> MapProjection.centerOn(
+        bounds = bounds,
+        width = size.width.toFloat(),
+        height = size.height.toFloat(),
+        target = target.target,
+        targetScale = max(current.scale, 3.2f),
+        viewportPadding = viewportPadding,
+    )
+
+    is MapCameraTarget.RouteBounds -> MapProjection.fitBounds(
+        bounds = bounds,
+        width = size.width.toFloat(),
+        height = size.height.toFloat(),
+        points = target.points,
+        currentScale = current.scale,
+        viewportPadding = viewportPadding,
+    )
+
+    is MapCameraTarget.UserLocation -> MapProjection.centerOn(
+        bounds = bounds,
+        width = size.width.toFloat(),
+        height = size.height.toFloat(),
+        target = target.target,
+        targetScale = max(current.scale, 3.6f),
+        viewportPadding = viewportPadding,
+    )
+
+    MapCameraTarget.FitAll -> MapTransform()
+}
+
+// ---- 绘制 ----
+
+private fun DrawScope.drawGraticule(
+    bounds: MapBounds,
+    width: Float,
+    height: Float,
+    transform: MapTransform,
+    canvasPaddingPx: Float,
+    color: Color,
+) {
+    val path = Path()
+    for (lng in 70..140 step 10) {
+        val p1 = MapProjection.project(bounds, width, height, transform, lng.toDouble(), 15.0, canvasPaddingPx)
+        val p2 = MapProjection.project(bounds, width, height, transform, lng.toDouble(), 55.0, canvasPaddingPx)
+        path.moveTo(p1.x, p1.y)
+        path.lineTo(p2.x, p2.y)
+    }
+    for (lat in 15..55 step 10) {
+        val p1 = MapProjection.project(bounds, width, height, transform, 70.0, lat.toDouble(), canvasPaddingPx)
+        val p2 = MapProjection.project(bounds, width, height, transform, 140.0, lat.toDouble(), canvasPaddingPx)
+        path.moveTo(p1.x, p1.y)
+        path.lineTo(p2.x, p2.y)
+    }
+    drawPath(path, color = color.copy(alpha = 0.45f), style = Stroke(width = 0.6.dp.toPx()))
+}
+
+private fun DrawScope.drawCities(
+    cities: List<CityBoundary>,
+    weights: Map<String, Int>,
+    maxWeight: Int,
+    bounds: MapBounds,
+    width: Float,
+    height: Float,
+    transform: MapTransform,
+    canvasPaddingPx: Float,
+    unlitFill: Color,
+    outlineColor: Color,
+) {
+    val litBlue = YearPaletteDefaultColor
+    val cullMargin = CITY_CULL_MARGIN.toPx()
+    val litStrokeWidth = 0.8.dp.toPx()
+    val unlitStrokeWidth = 0.6.dp.toPx()
+    for (city in cities) {
+        val topLeft = MapProjection.project(bounds, width, height, transform, city.west, city.north, canvasPaddingPx)
+        val bottomRight = MapProjection.project(
+            bounds,
+            width,
+            height,
+            transform,
+            city.east,
+            city.south,
+            canvasPaddingPx,
+        )
+        if (bottomRight.x < -cullMargin || topLeft.x > width + cullMargin ||
+            bottomRight.y < -cullMargin || topLeft.y > height + cullMargin
+        ) {
+            continue
+        }
+
+        val path = Path()
+        for (polygon in city.polygons) {
+            for (ring in polygon) {
+                if (ring.size < 3) continue
+                val first = MapProjection.project(
+                    bounds,
+                    width,
+                    height,
+                    transform,
+                    ring[0].first,
+                    ring[0].second,
+                    canvasPaddingPx,
+                )
+                path.moveTo(first.x, first.y)
+                for (i in 1 until ring.size) {
+                    val point = MapProjection.project(
+                        bounds,
+                        width,
+                        height,
+                        transform,
+                        ring[i].first,
+                        ring[i].second,
+                        canvasPaddingPx,
+                    )
+                    path.lineTo(point.x, point.y)
+                }
+                path.close()
+            }
+        }
+
+        val weight = weights[city.id] ?: 0
+        if (weight > 0) {
+            val intensity = FogOfWar.fogIntensity(weight, maxWeight)
+            drawPath(path, color = litBlue.copy(alpha = intensity.toFloat()))
+            drawPath(path, color = litBlue.copy(alpha = 0.45f), style = Stroke(width = litStrokeWidth))
+        } else {
+            drawPath(path, color = unlitFill)
+            drawPath(path, color = outlineColor, style = Stroke(width = unlitStrokeWidth))
+        }
+    }
+}
+
+private fun DrawScope.drawRoutes(
+    trips: List<TripDTO>,
+    allYears: List<Int>,
+    focusedTripId: String?,
+    bounds: MapBounds,
+    width: Float,
+    height: Float,
+    transform: MapTransform,
+    canvasPaddingPx: Float,
+) {
+    val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+    for (trip in trips) {
+        val color = tripColor(trip, allYears)
+        val isFocused = focusedTripId == null || focusedTripId == trip.id
+        for (segment in trip.segments) {
+            val coords = GeoMath.coordinates(segment)
+            if (coords.size < 2) continue
+            val path = Path()
+            val first = MapProjection.project(
+                bounds,
+                width,
+                height,
+                transform,
+                coords.first().longitude,
+                coords.first().latitude,
+                canvasPaddingPx,
+            )
+            path.moveTo(first.x, first.y)
+            for (coord in coords.drop(1)) {
+                val point = MapProjection.project(
+                    bounds,
+                    width,
+                    height,
+                    transform,
+                    coord.longitude,
+                    coord.latitude,
+                    canvasPaddingPx,
+                )
+                path.lineTo(point.x, point.y)
+            }
+            val isDashed = segment.straight || segment.mode == RouteMode.PLANE || segment.mode == RouteMode.FERRY
+            val strokeWidth = if (isFocused) (if (isDashed) 2.0.dp else 2.8.dp) else 1.5.dp
+            val style = Stroke(
+                width = strokeWidth.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+                pathEffect = if (isDashed) dashEffect else null,
+            )
+            drawPath(path, color = color.copy(alpha = if (isFocused) 0.9f else 0.3f), style = style)
+        }
+    }
+}
+
+private fun DrawScope.drawPlacePins(
+    places: List<PlaceDTO>,
+    moments: List<MomentDTO>,
+    trips: List<TripDTO>,
+    allYears: List<Int>,
+    selectedYear: Int?,
+    activePlaceIds: Set<String>,
+    selectedPlaceId: String?,
+    bounds: MapBounds,
+    width: Float,
+    height: Float,
+    transform: MapTransform,
+    canvasPaddingPx: Float,
+    inkColor: Color,
+    labelBackground: Color,
+    textMeasurer: TextMeasurer,
+) {
+    // pin 的视觉偏移与命中半径用同一单位（dp），保证点击位置与绘制一致。
+    val pinLift = PIN_LIFT_DP.dp.toPx()
+    val cullMargin = PIN_CULL_MARGIN.toPx()
+    val labelOffset = 20.dp.toPx()
+    val labelPadX = 4.dp.toPx()
+    val labelPadY = 2.dp.toPx()
+    for (place in places) {
+        val point = MapProjection.project(
+            bounds,
+            width,
+            height,
+            transform,
+            place.longitude,
+            place.latitude,
+            canvasPaddingPx,
+        )
+        if (point.x < -cullMargin || point.x > width + cullMargin ||
+            point.y < -cullMargin || point.y > height + cullMargin
+        ) {
+            continue
+        }
+        val isDimmed = selectedYear != null && place.id !in activePlaceIds
+        val isSelected = selectedPlaceId == place.id
+        val accent = placeYearColor(place.id, moments, trips, allYears, selectedYear)
+
+        // 针形标记：主题色圆 + 白描边（简化自 iOS PlacePinView，完整形态随地点功能迁移）。
+        drawCircle(
+            color = Color.White.copy(alpha = if (isDimmed) 0.5f else 0.95f),
+            radius = (if (isSelected) 11.dp else 8.dp).toPx(),
+            center = Offset(point.x, point.y - pinLift),
+        )
+        drawCircle(
+            color = if (isDimmed) accent.copy(alpha = 0.35f) else accent,
+            radius = (if (isSelected) 9.dp else 6.dp).toPx(),
+            center = Offset(point.x, point.y - pinLift),
+        )
+
+        val showLabel = transform.scale >= 1.2f || isSelected || places.size <= 14
+        if (showLabel && !isDimmed) {
+            val labelStyle = TextStyle(
+                fontSize = 10.sp,
+                color = inkColor.copy(alpha = if (isSelected) 1f else 0.8f),
+            )
+            val measured = textMeasurer.measure(text = place.name, style = labelStyle)
+            val labelCenter = Offset(point.x, point.y - pinLift - labelOffset)
+            drawRect(
+                color = labelBackground.copy(alpha = 0.9f),
+                topLeft = Offset(
+                    labelCenter.x - measured.size.width / 2f - labelPadX,
+                    labelCenter.y - measured.size.height / 2f - labelPadY,
+                ),
+                size = Size(
+                    measured.size.width + labelPadX * 2,
+                    measured.size.height + labelPadY * 2,
+                ),
+            )
+            drawText(
+                measured,
+                topLeft = Offset(
+                    labelCenter.x - measured.size.width / 2f,
+                    labelCenter.y - measured.size.height / 2f,
+                ),
+            )
+        }
+    }
+}
